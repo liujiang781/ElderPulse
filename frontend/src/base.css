@@ -143,27 +143,95 @@ border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #f
 .compact nav button.on,.compact nav button.on:hover:not(:disabled){color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#fffc);box-shadow:none}
 .compact nav button,.compact .tail button{font-weight:500}
 .compact .primary{box-shadow:none}
-[data-finish=paper]{background:#fcfcfd}
-[data-finish=paper] header{border-bottom:1px solid var(--line);padding:21px 0}
-[data-finish=paper] .finishSwitch{background:#ecedf0}
-[data-finish=paper] .glass:not(.modal){background:transparent;backdrop-filter:none;border:none;border-radius:0;box-shadow:none}
-[data-finish=paper] .glass:before{content:none}
-[data-finish=paper] main{display:grid;grid-template-columns:186px minmax(0,1fr);gap:44px}
-[data-finish=paper] aside.glass{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:calc(100vh - 118px);border-right:1px solid var(--line);padding:40px 22px 12px 0}
-[data-finish=paper] .navTitle{order:0;display:block;margin:0 0 18px;padding:0 10px}
-[data-finish=paper] nav{display:grid;gap:6px}
-[data-finish=paper] nav button{padding:12px;gap:13px}
-[data-finish=paper] .tail{margin-top:auto;border:none}
-[data-finish=paper] .intro{padding:40px 0 26px;border-bottom:2px solid var(--ink)}
-[data-finish=paper] .dashboard{gap:0;grid-template-columns:1.9fr 1fr;padding:27px 0;border-bottom:1px solid var(--line)}
-[data-finish=paper] .dashboard .pad{padding:0 30px 0 0}
-[data-finish=paper] .dashboard .pad+.pad{border-left:1px solid var(--line);padding:0 0 0 30px}
-[data-finish=paper] .low{margin-top:0}
-[data-finish=paper] .heroNum{margin:16px 0}
-[data-finish=paper] .metricList .entry{padding:13px 7px}
-[data-finish=paper] article>section.pad{padding:26px 0;border-bottom:1px solid var(--line)}
-[data-finish=paper] .metricList .selected,[data-finish=paper] nav .on{border-radius:0;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
-[data-finish=paper] .entry:hover:not(:disabled){background:#00000006;box-shadow:none}
-[data-finish=paper] .login.glass{padding:60px 0}
 .compact .floating .modal{max-height:calc(100vh - 96px)}
+
+
+/* Role workspaces */
+.bits,.bits canvas{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.bits{z-index:-2}
+.bits.still canvas{visibility:hidden}
+.bits[data-effect=pixel].still{background:radial-gradient(var(--sky) 1.3px,transparent 1.6px) 0 0/8px 8px;mask-image:radial-gradient(ellipse at 83% 26%,black,transparent 59%)}
+.bits[data-effect=scanner].still{background:repeating-radial-gradient(ellipse 67% 52% at 90% -10%,transparent 0 16px,var(--sky) 17px,transparent 19px 25px);mask-image:linear-gradient(105deg,transparent 32%,black 88%)}
+.compact:is([data-role=ADMIN],[data-role=DOCTOR]) header{padding-block:20px}
+.compact:is([data-role=ADMIN],[data-role=DOCTOR]) .intro{position:relative;min-height:clamp(120px,16vh,188px)}
+.compact:is([data-role=ADMIN],[data-role=DOCTOR]) h1{font-weight:640;letter-spacing:.01em;font-size:32px}
+.compact .intro .date{font-weight:450}
+.compact .intro select{min-width:146px}
+
+/* Admin */
+[data-role=ADMIN]{background:var(--hill);color-scheme:dark;--plate:color-mix(in srgb,#0b1322 var(--glass),transparent);--line:#7495c933}
+[data-role=ADMIN] .bits{opacity:.88;mask-image:linear-gradient(90deg,#0006,#000 84%)}
+[data-role=ADMIN] .brand b{color:#a1b9d9;font-weight:480}
+[data-role=ADMIN] .glass{background:linear-gradient(120deg,#11234845,transparent),var(--plate);border:1px solid #719bdf45;box-shadow:inset 0 1px #99baff12;backdrop-filter:blur(var(--blur)) saturate(125%);border-radius:6px}
+[data-role=ADMIN] .modal{background:#0c1424;box-shadow:0 20px 75px #0009}
+[data-role=ADMIN] .glass:before{mix-blend-mode:overlay}
+[data-role=ADMIN] .identity i{color:var(--glint,#92d8ff);background:#123866}
+[data-role=ADMIN] :is(input,select,textarea,button){background:#10203a;border-color:#698bc34a;color:var(--ink)}
+[data-role=ADMIN] button:is(.link,.entry),[data-role=ADMIN] :is(nav,.tail) button{background:transparent;border-color:transparent}
+[data-role=ADMIN] button.entry{border-bottom-color:var(--line)}
+[data-role=ADMIN] .link,[data-role=ADMIN] .navTitle,[data-role=ADMIN] .date{color:#a4cfff}
+[data-role=ADMIN] button:hover:not(:disabled){background:#183564}
+[data-role=ADMIN] nav button.on,[data-role=ADMIN] .primary{color:#fff;background:color-mix(in srgb,var(--accent) 69%,#0032a8);border-color:#80c3ff77}
+[data-role=ADMIN] .warn{color:#ffad90}
+.adminMark{position:absolute;right:0;font:500 12px/1.2 Harmony,sans-serif;letter-spacing:.22em;color:#99caff;bottom:12px}
+[data-role=ADMIN] .intro{background:linear-gradient(90deg,var(--hill) 0%,transparent 60%)}
+.memberPanel .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:13px}
+[data-role=ADMIN] .memberPanel .summary button{display:grid;justify-items:start;justify-content:start;padding:8px 24px;background:transparent;border:none;border-radius:0;border-left:1px solid var(--line);gap:0}
+[data-role=ADMIN] .memberPanel .summary button:first-child{padding-left:2px;border:none}
+.memberPanel .summary span{display:flex;gap:9px;align-items:center;color:#b4c8e7;font-size:15px}
+.memberPanel .summary .ico{color:var(--light)}
+.memberPanel .summary button b{font-size:46px;line-height:1.45;font-weight:540;letter-spacing:-.04em}
+.memberPanel .summary button:hover b{color:var(--light)}
+[data-role=ADMIN] .pad{padding:26px 32px}
+[data-role=ADMIN] .low .entry{padding-block:18px}
+[data-role=ADMIN] .low .entry .ico{color:var(--light)}
+[data-role=ADMIN] .low h2,[data-role=ADMIN] .memberPanel h2{font-weight:540;letter-spacing:.05em}
+
+/* Clinical */
+[data-role=DOCTOR]{background:linear-gradient(126deg,#f7fbf9,color-mix(in srgb,var(--light) 50%,white) 72%,#eaf3f0)}
+[data-role=DOCTOR] .bits{opacity:.72;mask-image:linear-gradient(102deg,#0001 5%,#0004 23%,#000 62%,#0009)}
+[data-role=DOCTOR] aside.glass{background:#ffffffad;backdrop-filter:blur(18px)}
+[data-role=DOCTOR] .glass{border:1px solid #fff;box-shadow:0 5px 18px #24554209,inset 0 0 0 1px #3a7c6711}
+[data-role=DOCTOR] .glass.pad{background:linear-gradient(106deg,#ffffff58,transparent),var(--mist)}
+[data-role=DOCTOR] .intro .date{font-weight:500}
+[data-role=DOCTOR] .intro select{background:#f8fffded;border-color:#ffffff}
+[data-role=DOCTOR] .primary{color:var(--fg);box-shadow:0 4px 12px #12675718}
+[data-role=DOCTOR] .metricList .selected{background:#daf1e7;color:#154d44}
+[data-role=DOCTOR] .warn{color:#ab491d;font-size:16px}
+[data-role=DOCTOR] .low .entry small{font-variant-numeric:tabular-nums}
+[data-role=DOCTOR] .low .entry .ico{color:var(--accent)}
+[data-role=DOCTOR] .modal{background:#f4fbf8}
+[data-role=DOCTOR] .identity i{background:var(--accent)}
+[data-role=DOCTOR] nav button.on{background:var(--accent);color:var(--fg)}
+[data-role=DOCTOR] nav button.on:hover:not(:disabled){color:var(--ink)}
+[data-role=DOCTOR] .plot circle{stroke-width:2.6px}
+
+/* Family */
+[data-role=FAMILY]{background:var(--sky);--line:color-mix(in srgb,var(--ink) 11%,transparent)}
+[data-role=FAMILY] .glass{box-shadow:none;background:#fff;border:1px solid var(--line);backdrop-filter:none}
+[data-role=FAMILY] .glass:before{display:none}
+[data-role=FAMILY] header{padding:23px 0;border-bottom:1px solid var(--line)}
+[data-role=FAMILY] header button{background:white;border-color:var(--line)}
+[data-role=FAMILY] main{display:grid;grid-template-columns:175px minmax(0,1fr);gap:38px}
+[data-role=FAMILY] aside.glass{background:transparent;border:none;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:40px 0 0;min-height:calc(100vh - 140px)}
+[data-role=FAMILY] nav{display:grid;gap:7px}
+[data-role=FAMILY] nav button{gap:14px;padding:13px 16px;font-size:15px}
+[data-role=FAMILY] nav button.on{background:var(--accent);color:var(--fg);font-weight:650}
+[data-role=FAMILY] .navTitle{display:block;margin:0 0 18px;order:0;padding:0 12px;letter-spacing:.04em}
+[data-role=FAMILY] .tail{margin-top:auto;border:0}
+[data-role=FAMILY] .brand .ico{color:var(--ink);background:var(--accent);padding:5px;border-radius:50%;width:35px;height:35px}
+[data-role=FAMILY] .identity i{background:var(--light);color:var(--hill)}
+[data-role=FAMILY] .intro{padding:35px 0 25px}
+[data-role=FAMILY] .primary:hover:not(:disabled),[data-role=FAMILY] nav button.on:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 85%,white);color:var(--fg)}
+[data-role=FAMILY] .primary{color:var(--fg);box-shadow:none;font-weight:650}
+[data-role=FAMILY] .metricList .selected{background:var(--light);color:var(--hill)}
+[data-role=FAMILY] .plot polyline{stroke:color-mix(in srgb,var(--accent) 72%,#874c00)}
+[data-role=FAMILY] .plot circle{stroke:#fff;stroke-width:2;fill:#df9b18}
+[data-role=FAMILY] .low .entry .ico{color:var(--hill)}
+[data-role=FAMILY] .summary b{font-size:19px}
+[data-role=FAMILY] .pad{padding:24px 27px}
+[data-role=FAMILY] .entry:not(.selected):hover{background:#f8f8f6;box-shadow:none}
+[data-role=FAMILY] .dashboard{grid-template-columns:1.85fr 1fr;gap:16px}
+[data-role=FAMILY] .modal{box-shadow:0 18px 80px #4b392320}
+[data-role=FAMILY] .log .mine p{background:var(--light);color:var(--ink)}
 

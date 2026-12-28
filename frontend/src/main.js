@@ -1,3 +1,4 @@
+import {bitsLayer} from './bits.js'
 import {createApp} from 'vue'
 import {client} from './api.js'
 import {people,records} from './mock.js'
@@ -11,9 +12,13 @@ const ids=()=>Date.now()+'-'+Math.random().toString(36).slice(2)
 const day=(d=new Date(),n=0)=>new Date(+new Date(d)+28800000+n*86400000).toISOString().slice(0,10)
 const now=()=>new Date(Date.now()+28800000).toISOString().slice(0,16)
 const dateText=x=>String(x||'').replace('T',' ').slice(0,16)
-const dataKey='ep-local-2',themeKey='ep-role-colors-3'
+const dataKey='ep-local-2',themeKey='ep-role-colors-4'
 const defaults={ELDER:0,FAMILY:1,DOCTOR:2,ADMIN:3,LOGIN:4}
-function themeFor(role){return [...palettes[defaults[role]],role==='ELDER'?50:46,18]}
+const workColors={
+ADMIN:['脉冲','#1376ff','#65dcff','#050912','#438fff','#ecf4ff',78,16,12],
+DOCTOR:['薄荷','#54ac9a','#c9ead9','#348f82','#126757','#1b3f39',76,14,14],
+FAMILY:['鹅绒','#f7f7f5','#fff3cb','#785016','#ffcf50','#342f25',90,0,0]}
+function themeFor(role){if(workColors[role])return [...workColors[role]];return [...palettes[defaults[role]],role==='ELDER'?50:46,18]}
 function cached(k,f){try{return JSON.parse(localStorage.getItem(k))||f()}catch{return f()}}
 function fresh(){
  const items=people.flatMap(p=>p.role==='ELDER'?records(p,p.userId):[])
@@ -28,9 +33,10 @@ function fresh(){
 let seq=0,timer,rec,limitTimer
 const empty=()=>({items:[],users:[],profiles:{},alerts:[],reports:[],notices:[],msgs:[],notes:[],limits:{}})
 const app=createApp({
- data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),...cached(themeKey,()=>({}))},page:'home',panel:'',live:false,busy:false,uid:'5',account:null,db:cached(dataKey,fresh),eid:'3',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
+ data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...cached(themeKey,()=>({}))},page:'home',panel:'',live:false,busy:false,uid:'5',account:null,db:cached(dataKey,fresh),eid:'3',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
  computed:{
- finish(){return this.appearance==='ELDER'?'classic':this.finishes[this.appearance]||'frost'},
+ finish(){return ({ELDER:'classic',DOCTOR:'mint',ADMIN:'midnight',FAMILY:'butter'})[this.appearance]||'frost'},
+ themeLabels(){return ({ADMIN:['像素','波纹','底色','强调色','文字'],DOCTOR:['扫描线','光晕','脉冲','强调色','文字'],FAMILY:['底色','选中背景','次要色','鹅绒黄','文字']})[this.appearance]||this.labels},
  grit(){return this.theme[8]??(this.finish==='classic'?13:38)},
  appearance(){return this.user?.role||'LOGIN'},
  theme(){return this.themes[this.appearance]},
@@ -55,7 +61,7 @@ const app=createApp({
  messages(){return this.db.msgs.filter(m=>m.senderId===this.uid&&m.receiverId===this.peer||m.receiverId===this.uid&&m.senderId===this.peer).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))},
  notices(){return this.db.notes.filter(n=>n.to===this.uid)},
  profile(){return this.db.profiles[this.eid]||{}},
- activeUsers(){return this.db.users.filter(p=>(p.displayName+p.username).includes(this.search))},
+ activeUsers(){return this.db.users.filter(p=>(!this.roleFilter||p.role===this.roleFilter)&&(p.displayName+p.username).includes(this.search))},
  bindings(){return this.live?this.relations:this.db.users.filter(p=>p.elderId===this.eid&&['DOCTOR','FAMILY'].includes(p.role)&&this.eid).map(p=>({...p,type:p.role}))},
  css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--grit':this.grit/100,'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
@@ -72,7 +78,7 @@ const app=createApp({
  close(){this.panel='';this.form={};this.error=''},
  open(panel,form={}){this.form={...form};this.error='';this.panel=panel},
  stop(){if(rec?.state==='recording'){rec.onstop=null;rec.stop();rec.stream.getTracks().forEach(t=>t.stop())}clearTimeout(limitTimer);this.recording=false},
- clean(){seq++;this.stop();this.close();this.draft=this.search=this.start=this.end='';this.metric='SYS_BP';this.hover=-1;this.liveStats=null;this.peer='';Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={}},
+ clean(){seq++;this.stop();this.close();this.roleFilter=this.draft=this.search=this.start=this.end='';this.metric='SYS_BP';this.hover=-1;this.liveStats=null;this.peer='';Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={}},
  exit(remote=true){if(remote&&this.live)api.request('/auth/logout','POST').catch(()=>{});api.clear();this.clean();this.account=null;this.uid='';this.eid='';this.db=empty();this.directory=[];this.relations=[];this.live=false;this.auth={}},
  demo(id){this.exit();this.db=cached(dataKey,fresh);this.uid=id;this.select()},
  select(){this.clean();this.eid=this.elders[0]?.elderId||'';this.go('home')},
@@ -108,7 +114,7 @@ const app=createApp({
  }catch(e){if(epoch===seq)this.error=e.message}
  },
  add(){this.open('record',{metric:this.metric,time:now()})},
- async finish(s){this.close();this.persist();this.say(s);await this.load()},
+ async completeAction(s){this.close();this.persist();this.say(s);await this.load()},
  save(){this.run(async()=>{
  const {metric,time,value}=this.form,measuredAt=time+':00+08:00',unit=metric==='HR'?'bpm':metrics[metric][1]
  const payload={metric,unit,value,measuredAt},e=this.eid
@@ -126,7 +132,7 @@ const app=createApp({
  if(alert){this.db.alerts.unshift({...item,metricValue:value,alertId:item.id,status:'PENDING',createdAt:now()});this.db.users.filter(u=>u.elderId===e&&u.role==='DOCTOR').forEach(u=>this.notify(u.userId,'新增异常测量 · '+metrics[metric][0]))}
  }
  this.metric=metric;this.end=time.slice(0,10);this.start=day(this.end,-29);this.liveStats=null
- await this.finish(alert?'已保存，测量值超出设定范围':'测量已保存')
+ await this.completeAction(alert?'已保存，测量值超出设定范围':'测量已保存')
  })},
  update(kind,obj={}){this.run(async()=>{
  const f=this.form,e=this.eid,p='/elders/'+e,db=this.db
@@ -169,7 +175,7 @@ const app=createApp({
  db.reports.unshift({...body,elderId:e,author:this.uid,startDate:this.start,endDate:this.end,sentAt:now(),summary:metrics[this.metric][0]+' · '+this.points.length+' 次测量，均值 '+this.avg+' '+metrics[this.metric][1]+'，异常 '+this.abnormal+' 次'})
  this.notify(f.recipientId,'收到新的健康建议报告')})
  }
- await this.finish(kind==='report'?'报告已发送':'操作成功')
+ await this.completeAction(kind==='report'?'报告已发送':'操作成功')
  })},
  query(){this.run(async()=>{
  if(!this.start||!this.end||this.start>this.end)throw Error('请检查日期范围')
@@ -207,10 +213,11 @@ const app=createApp({
  }catch{this.say('无法录音，请检查浏览器和麦克风权限')}},
  attachment(m){this.run(async()=>{const n=seq,b=await api.request('/attachments/'+encodeURIComponent(m.attachmentId)+'?conversationId='+encodeURIComponent(this.peer));if(n===seq)this.files[m.attachmentId]=URL.createObjectURL(b)})},
  resetDemo(){if(this.live||!confirm('清除本机演示记录和聊天并恢复初始数据？'))return;this.db=fresh();this.persist();this.uid='3';this.select()},
- pick(i){this.themes[this.appearance]=i==null?themeFor(this.appearance):[...palettes[i],this.theme[6],this.theme[7],this.grit]},
+ pick(i){this.themes[this.appearance]=i==null?themeFor(this.appearance):this.admin?[palettes[i][0],palettes[i][1],palettes[i][2],this.theme[3],palettes[i][1],this.theme[5],...this.theme.slice(6)]:[...palettes[i],this.theme[6],this.theme[7],this.grit]},
  contact(){this.stop();Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={};this.draft='';this.db.msgs=this.live?[]:this.db.msgs;this.load().then(()=>this.scroll())},
  },
  template:layout
 })
 app.component('ico',{props:['n'],data:()=>({paths}),template:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[n]"/></svg>'})
+app.directive('bits',bitsLayer)
 const vm=app.mount('#app')

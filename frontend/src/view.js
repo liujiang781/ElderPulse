@@ -16,10 +16,11 @@ const news=`<button class="entry" v-for="n in db.notices.slice(0,page==='home'?3
 export const layout=`
 <div class="shell" :data-finish="finish" :data-role="appearance" :class="{compact:appearance!=='ELDER'}" :style="css" @keydown.esc="close">
 <template v-if="finish==='classic'"><div class="scene" v-html="scene"></div><div class="grain"></div></template>
+<div v-else-if="admin||doctor" :key="appearance" class="bits" v-bits="[appearance,...theme.slice(1,4)].join('|')" aria-hidden="true"><canvas></canvas></div>
 <div v-else-if="finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
 <header><div class="brand"><ico n="logo"/>颐脉 <b>ElderPulse</b></div>
 <div class="row">
-<div class="finishSwitch" v-if="appearance!=='ELDER'"><button v-for="(text,key) in {frost:'雾面',paper:'留白'}" :aria-pressed="finish===key" @click="finishes[appearance]=key">{{text}}</button></div>
+
 <button class="tool" @click="panel=panel==='theme'?'':'theme'"><ico n="color"/> 调色</button>
 <template v-if="user">
 <button class="tool" @click="open('notes')" aria-label="站内通知"><ico n="bell"/>{{notices.length||''}}</button>
@@ -38,11 +39,11 @@ export const layout=`
 <div class="tail"><button @click="exit()"><ico n="exit"/>退出登录</button></div>
 </aside>
 <article :key="page+uid+eid">
-<div class="intro between">
+<div class="intro between"><div v-if="admin" class="adminMark" aria-hidden="true">EP / ADMIN</div>
 <div><div class="date">{{new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'})}}</div>
-<h1>{{page==='home'&&!admin&&!doctor?(user.role==='FAMILY'?'家人的健康近况':'你好，'+user.displayName):title}}</h1></div>
+<h1>{{page==='home'&&!admin&&!doctor?(user.role==='FAMILY'? (elder?.displayName||'家人')+'的健康近况':'你好，'+user.displayName):title}}</h1></div>
 <div class="row">
-<select v-if="user.role!=='ELDER'&&(!admin||page==='relations')" v-model="eid" @change="go(page)" aria-label="选择老人"><option v-for="e in elders" :value="e.elderId">{{e.displayName}} · 老人</option></select>
+<select v-if="(elders.length>1||doctor||admin)&&user.role!=='ELDER'&&(!admin||page==='relations')" v-model="eid" @change="go(page)" aria-label="选择老人"><option v-for="e in elders" :value="e.elderId">{{e.displayName}} · 老人</option></select>
 <button v-if="live" @click="load">刷新</button>
 <button class="primary" v-if="elder&&!admin&&['home','records','stats'].includes(page)" @click="add"><ico n="plus"/>记录测量</button>
 <button class="primary" v-if="admin&&page==='notices'" @click="open('notice')">发布公告</button>
@@ -56,7 +57,7 @@ export const layout=`
 <button v-for="(m,k) in metrics" class="entry" :class="{selected:metric===k}" @click="metric=k;liveStats=null">
 <span>{{m[0]}}</span><span><b>{{list.find(r=>r.metric===k)?.value??'—'}}</b> <small>{{m[1]}}</small></span></button>
 </div></div>
-<section v-else class="glass pad"><h2>社区成员</h2><div class="summary"><button v-for="(r,k) in roles" @click="go('users')">{{r}}　<b>{{db.users.filter(x=>x.role===k&&x.enabled).length}}</b></button></div></section>
+<section v-else class="glass pad memberPanel"><div class="between"><h2>在用账号</h2><button class="link" @click="go('users')">管理账号 ↗</button></div><div class="summary"><button v-for="(r,k) in roles" @click="go('users');roleFilter=k"><span><ico :n="({ADMIN:'relations',DOCTOR:'archive',ELDER:'users',FAMILY:'home'})[k]"/> {{r}}</span><b>{{db.users.filter(x=>x.role===k&&x.enabled).length}}</b></button></div></section>
 <div class="dashboard low"><section class="glass pad" v-if="doctor"><div class="between"><h2>待处理预警</h2><button class="link" @click="go('alerts')">全部预警 ↗</button></div><button class="entry" v-for="a in alerts.filter(a=>a.status!=='HANDLED').slice(0,3)" @click="go('alerts')"><span>{{elder.displayName}}　{{metrics[a.metric][0]}}</span><b class="warn">{{a.metricValue}} {{metrics[a.metric][1]}}</b><small>{{dateText(a.createdAt)}}</small></button><p v-if="!alerts.some(a=>a.status!=='HANDLED')">暂无待处理预警</p></section><section v-else class="glass pad"><div class="between"><h2>社区资讯</h2><button @click="go('notices')" class="link">更多 ↗</button></div>${news}</section>
 <section class="glass pad"><h2>{{admin?'社区管理':doctor?'诊疗工具':'健康服务'}}</h2>
 <button v-for="n in admin?['users','relations']:doctor?['archive','reports','chat']:['reports','chat']" class="entry" @click="go(n)">{{links.find(r=>r.path===n)?.title}} {{n==='alerts'?alerts.filter(a=>a.status!=='HANDLED').length+' 条待处理':''}}<ico n="arrow"/></button>
@@ -81,7 +82,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <p v-if="!inbox.length">暂无报告</p></section>
 <section class="glass pad" v-else-if="page==='notices'">${news}</section>
 <section class="glass pad" v-else-if="page==='users'">
-<div class="between"><input placeholder="搜索账号或姓名" v-model.trim="search"><button @click="open('user',{role:'ELDER'})">新建账号</button></div>
+<div class="between"><select v-model="roleFilter" aria-label="筛选身份"><option value="">全部身份</option><option v-for="(r,k) in roles" :value="k">{{r}}</option></select><input placeholder="搜索账号或姓名" v-model.trim="search"><button @click="open('user',{role:'ELDER'})">新建账号</button></div>
 <table><thead><tr><th>姓名</th><th>账号</th><th>身份</th><th>状态</th><th>操作</th></tr></thead><tbody><tr v-for="u in activeUsers"><td>{{u.displayName}}</td><td>{{u.username}}</td><td>{{roles[u.role]}}</td><td>{{u.enabled?'已启用':'已停用'}}</td><td><button :disabled="u.userId===uid" @click="update('toggle',u)">{{u.enabled?'停用':'启用'}}</button></td></tr></tbody></table></section>
 <section class="glass pad" v-else-if="page==='relations'">
 <div class="between"><h2>{{elder?.displayName}} · 人员关系</h2><button :disabled="!elder" @click="open('bind')">绑定家属 / 分配医生</button></div><div class="entry" v-for="b in bindings">{{roles[b.type]}}　{{name(b.userId)}}<button @click="update('unbind',b)">解除关系</button></div><p v-if="!bindings.length">暂无关联</p></section>
@@ -101,9 +102,9 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div v-if="panel" :class="panel==='theme'?'floating':'shade'" @click.self="close">
 <div class="glass modal" role="dialog" aria-modal="true">
 <div class="between"><h2>{{({theme:'调色台',notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
-<template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="row swatches"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
-<label class="entry" v-for="(l,i) in labels">{{finish==='classic'?l:['底色','反光','阴影','强调色','文字'][i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
-<template v-if="finish!=='paper'"><label>玻璃白度 · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
+<template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="row swatches" v-if="appearance!=='FAMILY'"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
+<label class="entry" v-for="(l,i) in labels">{{themeLabels[i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
+<template v-if="finish!=='butter'"><label>{{admin?'底板浓度':'玻璃白度'}} · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
 <label>模糊程度 · {{theme[7]}} px<input type="range" min="0" max="48" v-model="theme[7]"></label>
 <label>磨砂颗粒 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>

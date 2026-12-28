@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8')
-const scripts=['api','mock','routes','scene','view','main'].map(name=>read('src/'+name+'.js')
+const scripts=['bits','api','mock','routes','scene','view','main'].map(name=>read('src/'+name+'.js')
  .replace(/^import .+$/gm,'').replace(/^export /gm,'')).join('\n')
 const html=read('index.html').replace('<link rel="stylesheet" href="/src/base.css">',()=>'<style>'+read('src/base.css').replace('/fonts/','public/fonts/')+'</style>')
  .replace('<script type="module" src="/src/main.js"></script>',()=>'<script src="public/vendor/vue.js"></script><script type="module">const {createApp}=Vue;\n'+scripts.replace('async login(){',"async login(){if(location.protocol==='file:'){this.error='正式登录请用本地开发服务打开，双击版仅供离线演示';return}")+'</script>')
