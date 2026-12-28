@@ -1,0 +1,56 @@
+const id=x=>{
+ if(typeof x!=='string'||!x.trim()||x==='.'||x==='..')throw Error('缺少有效编号')
+ return encodeURIComponent(x)
+}
+const query=params=>'?'+new URLSearchParams(params)
+export function client(expired=()=>{},send=fetch){
+ let token='',until=0,generation=0
+ function clear(){token='';until=0;generation++}
+ async function request(path,method='GET',body,open=false){
+   const epoch=generation,headers={Accept:'application/json'}
+   if(!open){
+     if(!token||Date.now()>=until){clear();expired();throw Error('请重新登录')}
+     headers.Authorization='Bearer '+token
+   }
+   if(body && !(body instanceof FormData)){
+     headers['Content-Type']='application/json'
+     body=JSON.stringify(body)
+   }
+   const res=await send('/api'+path,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(8000)})
+   const json=await res.json().catch(()=>null)
+   if(epoch!==generation) throw Error('会话已变更')
+   const code=res.ok?json?.code:res.status
+   if(code===401&&!open){clear();expired()}
+   if(code!==0)throw Object.assign(Error(({401:'请重新登录',403:'无访问权限',409:'记录冲突，请核对'})[code]||'接口不可用或响应格式错误'),{code})
+   return json.data
+ }
+ const elder=x=>'/elders/'+id(x)
+ return {
+  clear,
+  demo:()=>request('/demo/records','GET',undefined,true),
+  async login(username,password){
+    clear()
+    const data=await request('/auth/login','POST',{username,password},true)
+    if(!data?.accessToken||!(data.expiresIn>0))throw Error('登录响应不完整')
+    token=data.accessToken;until=Date.now()+data.expiresIn*1000
+    return {userId:data.userId,role:data.role}
+  },
+  me:()=>request('/auth/me'),
+  users:(role,page=1)=>request('/users'+query({role,page,size:20})),
+  bind:(e,userId,type)=>request(elder(e)+'/relations','POST',{userId,type}),
+  unbind:(e,r)=>request(elder(e)+'/relations/'+id(r),'DELETE'),
+  notices:(page=1)=>request('/notices'+query({page,size:20})),
+  archive:e=>request(elder(e)+'/archive'),
+  record:(e,{metric,value,unit,measuredAt})=>request(elder(e)+'/records','POST',{metric,value,unit,measuredAt}),
+  alerts:(e,page=1)=>request(elder(e)+'/alerts'+query({page,size:20})),
+  stats:(e,metric,start,end)=>request(elder(e)+'/stats'+query({metric,start,end})),
+  report:(e,{start,end,advice,recipientId})=>request(elder(e)+'/reports','POST',{start,end,advice,recipientId}),
+  upload:(conversationId,file)=>{
+    const body=new FormData()
+    body.append('conversationId',conversationId);body.append('file',file)
+    return request('/attachments','POST',body)
+  },
+  message:(c,type,payload)=>request('/conversations/'+id(c)+'/messages','POST',
+    type==='TEXT'?{type,text:payload}:{type,attachmentId:payload})
+ }
+}
