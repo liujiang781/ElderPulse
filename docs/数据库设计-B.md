@@ -26,11 +26,11 @@
 
 ## 2. E-R 图
 
-![图3-1 数据库E-R图](figures/图3-1_数据库ER图.png)
+![图3-6 数据库物理 E-R 图](figures/图3-1_数据库ER图.png)
 
-图3-1　数据库 E-R 图
+图3-6　数据库物理 E-R 图
 
-图 3-1 为概念图。家庭绑定和医患负责在物理模型中各自落成一张关联表。老人账号至多对应一份健康档案，一条测量至多对应一条预警。修订后的物理模型还记录消息关联的老人及测量批次，字段以本说明和 DDL 为准。
+图 3-6 按现有 DDL 绘制，列出 12 张表、主键、24 条外键和关键约束。家庭绑定和医患分配各使用一张关联表。老人账号至多对应一份健康档案，一条测量至多对应一条预警。图中同时标注了测量批次、聊天关联老人和草稿收件人约束。
 
 ## 3. 关系模式
 
@@ -137,7 +137,7 @@
 
 **metric_dict**：`metric_code` 唯一。`input_min` 与 `input_max` 给出合法输入范围，用来拦截非法值。
 
-**health_record** 的 `source` 和 `entered_by` 由服务端确定。`measured_at` 记录测量时刻。`batch_id` 由服务端为同次收缩压和舒张压生成，两条记录在同一事务写入，老人、测量时间、来源和录入人一致。单项测量可留空。`uk_batch_metric` 保证同一批次内同一指标只出现一次。`is_abnormal` 的 1、0、NULL 分别表示异常、正常、未评估。`idx_elder_metric_time` 支撑按老人、指标及时间检索。
+**health_record** 的 `source` 和 `entered_by` 由服务端确定。`measured_at` 记录测量时刻。本期人工分项录入可将 `batch_id` 留空。该字段预留给同次血压的两条明细，`uk_batch_metric` 保证同一批次内同一指标只出现一次。`is_abnormal` 的 1、0、NULL 分别表示异常、正常、未评估。`idx_elder_metric_time` 支撑按老人、指标及时间检索。
 
 **threshold_config**：`（elder_user_id, metric_id）` 唯一。CHECK 约束 `lower_limit <= upper_limit`。上下限允许相等。
 
@@ -205,3 +205,7 @@ A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别
 ## 9. 运行顺序
 
 在独立空库环境上依次导入 `sql/schema.sql`、`sql/seed.sql`，然后运行 `sql/statistics.sql` 和 `tests/database-check.sql`。导入与查询均使用 UTF-8。初始化脚本面向新库，种子数据作为一个事务导入并使用固定主键。已有演示库应先备份，再由数据负责人决定迁移或使用新的隔离实例。
+
+## 10. Workbench 核对记录
+
+在 MySQL Workbench 8.0 通过本机回环连接 MySQL 8.0.46 的只读样例副本。用 `information_schema` 核对 12 张表、24 条外键。结果网格显示 13 条测量、4 条预警、3 条未评估测量、2 条共用批次号的测量、5 条有关联老人的消息，以及 1 份无收件人的草稿。老人 3 的收缩压在 2026-12-20 至 2026-12-26 的半开区间内有 6 条，均值 126.83 mmHg，异常 2 次。
