@@ -6,16 +6,24 @@
 
 ## 本机联调
 
-D1 版本只提供演示页和三来源心率样例。使用 JDK 17、Maven 3.9.x，首次构建需要下载依赖或已有本地缓存。在仓库根目录执行：
+使用 JDK 17、Maven 3.9.x，首次构建需要下载依赖或已有本地缓存。在仓库根目录执行：
 
 ```powershell
 mvn -f backend/pom.xml package
-java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=demo
+java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=dev,demo
 ```
 
 访问 [联调页](http://127.0.0.1:8080/) 或 [JSON 样例](http://127.0.0.1:8080/api/demo/records)。预期按 ELDER、FAMILY、DOCTOR 顺序显示 72、81、75。Ctrl+C 停止。若 8080 已被占用，在启动命令末尾加 `--server.port=18089`，访问地址同步改端口。默认不启用 demo。
 
 若终端的 Maven 仍为 3.6.1，可在 IDEA 中导入 backend/pom.xml，用 Maven 3.9.x 构建；或直接以 JDK 17 运行 ElderPulseApplication，程序参数设置为 `--spring.profiles.active=demo`。仅执行测试用 `mvn -f backend/pom.xml test`。
+
+## 环境与私有配置
+
+默认只监听本机，不连接数据库。dev 开启 [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html)，demo 提供虚构记录与规则预览。两者均只用于开发。详见[后端接入说明](docs/后端接入说明.md)。
+
+**不要把密码、密钥或真实数据库地址写入 src/main/resources 下的公共配置。** 这些文件会进入 Git 和 JAR。建议在 IDE 运行配置的环境变量中设置 DB_USER、DB_PASSWORD，可选 DB_URL。启用 mysql 后生效。Spring Boot 不自动读取 .env。
+
+也可在启动工作目录下新建 `config/application-local.properties`，填写 DB_USER、DB_PASSWORD 和可选 DB_URL，启用 `dev,mysql,local`。仓库根目录和 backend 下的这两个外部 config 目录均已忽略。不要将该文件复制到源码、截图或提交包中。用 `git check-ignore -v config/application-local.properties` 核对忽略规则。
 
 ## 三人协作
 

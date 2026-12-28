@@ -1,0 +1,36 @@
+package cn.elderpulse.modules.file;
+
+import cn.elderpulse.common.ApiResult;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.constraints.Positive;
+import java.io.IOException;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/api/attachments")
+@RequiredArgsConstructor
+@SecurityRequirement(name = "session")
+class AttachmentController {
+    private final AttachmentStore store;
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    ApiResult<AttachmentStore.Attachment> upload(@RequestParam @Positive long conversationId,
+                                                  @RequestPart MultipartFile file) throws IOException {
+        return ApiResult.ok(store.save(conversationId, file));
+    }
+
+    @GetMapping("/{id}")
+    ResponseEntity<byte[]> download(@PathVariable UUID id, @RequestParam @Positive long conversationId)
+            throws IOException {
+        var content = store.read(conversationId, id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .contentType(MediaType.parseMediaType(content.mediaType()))
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + id)
+                .body(content.bytes());
+    }
+}
