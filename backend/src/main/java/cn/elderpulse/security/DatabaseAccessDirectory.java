@@ -32,16 +32,4 @@ public class DatabaseAccessDirectory implements AccessDirectory {
     public boolean isAssignedDoctor(long id, long elder) {
         return users.assignedDoctor(id, elder);
     }
-
-    // 表中以发送人和接收人表示私聊，会话编号采用当前用户视角的对方账号 ID。
-    public boolean canUseConversation(long id, long peer) {
-        Role first = activeRole(id).orElse(null);
-        Role second = activeRole(peer).orElse(null);
-        if (first != Role.DOCTOR && second != Role.DOCTOR) return false;
-        long doctor = first == Role.DOCTOR ? id : peer;
-        long other = first == Role.DOCTOR ? peer : id;
-        Role role = first == Role.DOCTOR ? second : first;
-        if (role == Role.ELDER) return isAssignedDoctor(doctor, other);
-        return role == Role.FAMILY && users.sharedElder(doctor, other);
-    }
 }

@@ -22,13 +22,15 @@ public class MessageController {
     private final MessageService service;
 
     @PostMapping("/conversations/{peer}/messages")
-    public ApiResult<MessageSentResponse> send(@PathVariable long peer, @RequestBody @Valid MessageSendRequest message) throws IOException {
-        return ApiResult.ok(service.send(peer, message));
+    public ApiResult<MessageSentResponse> send(@PathVariable long peer, @RequestParam long elderId,
+            @RequestBody @Valid MessageSendRequest message) throws IOException {
+        return ApiResult.ok(service.send(peer, elderId, message));
     }
 
     @GetMapping("/conversations/{peer}/messages")
-    ApiResult<PageResult<MessageResponse>> history(@PathVariable long peer, @Valid PageQuery page) {
-        return ApiResult.ok(service.history(peer, page));
+    ApiResult<PageResult<MessageResponse>> history(@PathVariable long peer,
+            @RequestParam long elderId, @Valid PageQuery page) {
+        return ApiResult.ok(service.history(peer, elderId, page));
     }
 
     @GetMapping("/notifications")

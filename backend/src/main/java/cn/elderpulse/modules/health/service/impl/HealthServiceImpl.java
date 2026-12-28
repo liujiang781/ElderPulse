@@ -169,7 +169,12 @@ public class HealthServiceImpl implements HealthService {
                 .eq(ThresholdConfig::getElderUserId, elder).eq(ThresholdConfig::getMetricId, m.getMetricId()));
         Range range = config == null ? null : new Range(config.getLowerLimit(), config.getUpperLimit());
         Alert assessment = HealthRules.evaluate(value, range, null);
-        boolean abnormal = assessment==Alert.LOW || assessment==Alert.HIGH;
+        // 未设置阈值时保留 NULL，避免把未评估的测量记为正常。
+        Boolean abnormal = switch (assessment) {
+            case UNASSESSED -> null;
+            case NORMAL -> false;
+            case LOW, HIGH -> true;
+        };
         // 测量、预警、站内通知要么一起写入，要么一起回滚。
         var record = new HealthRecord();
         record.setElderUserId(elder);
@@ -180,7 +185,7 @@ public class HealthServiceImpl implements HealthService {
         record.setEnteredBy(StpUtil.getLoginIdAsLong());
         record.setIsAbnormal(abnormal);
         records.insert(record);
-        if (abnormal) {
+        if (Boolean.TRUE.equals(abnormal)) {
             var alert = new AlertRecord();
             alert.setRecordId(record.getRecordId());
             alert.setElderUserId(elder);
@@ -192,7 +197,7 @@ public class HealthServiceImpl implements HealthService {
                 inbox.notify(id, "新的异常预警", "ALERT", alert.getAlertId());
             }
         }
-        return new RecordSavedResponse(record.getRecordId().toString(), role, range == null ? null : abnormal, assessment, match);
+        return new RecordSavedResponse(record.getRecordId().toString(), role, abnormal, assessment, match);
     }
 
     @Override
@@ -211,6 +216,7 @@ public class HealthServiceImpl implements HealthService {
                         row.getMetricValue(), row.getSource(), row.getIsAbnormal())).toList();
         BigDecimal average = points.isEmpty()? null : points.stream().map(HealthPointResponse::value)
                 .reduce(BigDecimal.ZERO, BigDecimal::add).divide(BigDecimal.valueOf(points.size()),2, RoundingMode.HALF_UP);
-        return new HealthStatsResponse(points, points.size(), average, points.stream().filter(HealthPointResponse::abnormal).count(), m.getUnit());
+        long abnormalCount = points.stream().filter(point -> Boolean.TRUE.equals(point.abnormal())).count();
+        return new HealthStatsResponse(points, points.size(), average, abnormalCount, m.getUnit());
     }
 }

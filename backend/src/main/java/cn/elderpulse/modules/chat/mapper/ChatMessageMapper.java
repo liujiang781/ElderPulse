@@ -12,5 +12,6 @@ import org.springframework.context.annotation.Profile;
 @Mapper
 @Profile("mysql")
 public interface ChatMessageMapper extends BaseMapper<ChatMessage> {
-    IPage<MessageResponse> history(Page<?> page, @Param("me") long me, @Param("peer") long peer);
+    IPage<MessageResponse> history(Page<?> page, @Param("me") long me, @Param("peer") long peer,
+                                   @Param("elder") long elder);
 }
