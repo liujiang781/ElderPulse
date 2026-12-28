@@ -7,24 +7,40 @@ export function landscape(){
   let path='M-10 1100',trees=''
   for(let x=-10;x<1620;x+=4){
    const d=Math.abs(x-1030)/1000
-   let y=293+j*89-d*(132+42*j)+Math.sin(x/112+j*4)*33+Math.sin(x/54-j*5)*12+Math.sin(x/18+j)*4+rand()*4
+   let y=280+j*99-d*(114+29*j)+Math.sin(x/112+j*4)*33+Math.sin(x/54-j*5)*12+Math.sin(x/18+j)*4+rand()*4
    path+='L'+x+' '+y.toFixed(0)
    if(j>1&&rand()>.19){
     const h=Math.floor((j-1)*(2+rand()*8)),w=h*.21
     trees+='<path d="M'+x+' '+(y+6).toFixed(0)+' l'+w+' -'+h+' l'+w+' '+h+'Z"/>'
    }
   }
-  s+='<g fill="var(--hill)" opacity="'+(.12+j*.09)+'"><path d="'+path+'L1620 1100Z"/>'+trees+'</g>'
+  s+='<g fill="var(--hill)" opacity="'+(.16+j*.085)+'"><path d="'+path+'L1620 1100Z"/>'+trees+'</g>'
+ }
+ // The valley opens onto water. Reflections remain visible through the glass.
+ s+='<defs><linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--light)"/><stop offset=".6" stop-color="var(--sky)"/><stop offset="1" stop-color="var(--hill)"/></linearGradient></defs><path d="M0 608 H1600 V1000 H0Z" fill="url(#lake)" opacity=".74"/>'
+ for(let i=0;i<420;i++){
+   let y=610+rand()*390,x=rand()*1600
+   s+='<path d="M'+x+' '+y+' h'+(4+rand()*118)+'" stroke="white" stroke-width="'+(rand()*2)+'" opacity="'+(rand()*.45)+'"/>'
+ }
+ for(let j=0;j<3;j++){
+  let p='M-5 1010',trees=''
+  for(let x=-5;x<1610;x+=6){
+   const y=Math.round(680+158*j-255*Math.pow(Math.abs(x-890)/890,1.2)+34*Math.sin(x/135+j*4)+rand()*9)
+   p+='L'+x+' '+y
+   let h=Math.round((.3+rand())*(35+j*36)),w=Math.round(h*.16)
+   if(rand()>.15)trees+='<path d="M'+x+' '+(y+15)+'l'+w+' -'+h+' l'+w+' '+h+'Z"/>'
+  }
+  s+='<g fill="var(--hill)" opacity="'+(.46+j*.22)+'"><path d="'+p+'L1605 1010Z"/>'+trees+'</g>'
  }
  for(let i=0;i<8;i++)s+='<path transform="translate('+(775+rand()*180)+' '+(132+rand()*75)+') scale('+(.3+rand()*.65)+')" d="M-13 -5Q-4 -5 0 1Q5 -6 14 -4Q4 -3 0 4Q-4 -2 -13 -5" fill="var(--hill)"/>'
  return s+'</svg>'
 }
 export const palettes=[
- ['杏雨','#efae8c','#ffe9c9','#426b66','#b44727','#273d39'],
- ['青岚','#7ec5c6','#e9f6ed','#204958','#12696a','#153441'],
- ['藤雾','#c6acd9','#ffe3e0','#59496e','#754694','#382843'],
- ['落日','#f78c70','#ffdf96','#613655','#a52a46','#432539'],
- ['海盐','#93b6e3','#eef3fe','#31558a','#245ba6','#182d52']
+ ['绯霞','#ff7452','#cabfa5','#62375a','#960000','#333333'],
+ ['青瓷','#83c5b9','#fff1d4','#235858','#06655e','#122f30'],
+ ['晴川','#89b6ec','#f6efdf','#244776','#174f92','#142943'],
+ ['暮藤','#c2addf','#f5e0d7','#473d6a','#63418a','#282038'],
+ ['杏雨','#efae8c','#ffe9c9','#426b66','#b44727','#273d39']
 ]
 export const paths={
  home:'M3 10L12 3l9 7v11h-6v-7H9v7H3Z',
