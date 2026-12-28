@@ -17,6 +17,7 @@ export function client(expired=()=>{},send=fetch){
      body=JSON.stringify(body)
    }
    const res=await send('/api'+path,{method,headers,body,redirect:'error',signal:AbortSignal.timeout(8000)})
+   if(res.ok && path.startsWith('/attachments/') && method==='GET')return res.blob()
    const json=await res.json().catch(()=>null)
    if(epoch!==generation) throw Error('会话已变更')
    const code=res.ok?json?.code:res.status
@@ -26,7 +27,7 @@ export function client(expired=()=>{},send=fetch){
  }
  const elder=x=>'/elders/'+id(x)
  return {
-  clear,
+  clear,request,
   demo:()=>request('/demo/records','GET',undefined,true),
   async login(username,password){
     clear()

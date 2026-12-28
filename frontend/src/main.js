@@ -1,93 +1,210 @@
 import {createApp} from 'vue'
 import {client} from './api.js'
-import {people,sample,records} from './mock.js'
-import {roles,menu,resolve,routes} from './routes.js'
+import {people,records} from './mock.js'
+import {menu,roles} from './routes.js'
+import {paths,palettes,landscape} from './scene.js'
+import {layout} from './view.js'
 
-const api=client()
-const path=()=>location.hash.slice(1)||'home'
-const metrics={SYS_BP:['收缩压','mmHg',50,260],DIA_BP:['舒张压','mmHg',30,160],GLU:['空腹血糖','mmol/L',1,33],HR:['心率','bpm',30,220],WEIGHT:['体重','kg',20,250]}
-createApp({
- data:()=>({people,roles,metrics,uid:'1',path:path(),sample,status:'离线样例',pending:false,
-  metric:'SYS_BP',value:'',time:'',extra:[],notice:'',advice:'',recipient:'',reports:[],
-  sources:{ELDER:'老人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备'}}),
+const api=client(()=>vm.exit(false))
+const metrics={SYS_BP:['收缩压','mmHg',50,260],DIA_BP:['舒张压','mmHg',30,160],GLU:['空腹血糖','mmol/L',1,33],HR:['心率','次/分',30,220],WEIGHT:['体重','kg',20,250]}
+const ids=()=>Date.now()+'-'+Math.random().toString(36).slice(2)
+const day=(d=new Date(),n=0)=>new Date(+new Date(d)+28800000+n*86400000).toISOString().slice(0,10)
+const now=()=>new Date(Date.now()+28800000).toISOString().slice(0,16)
+const dateText=x=>String(x||'').replace('T',' ').slice(0,16)
+const dataKey='ep-local-2',themeKey='ep-sky-2'
+function cached(k,f){try{return JSON.parse(localStorage.getItem(k))||f()}catch{return f()}}
+function fresh(){
+ const items=people.flatMap(p=>p.role==='ELDER'?records(p,p.userId):[])
+ return {users:people.map((p,i)=>({...p,enabled:!p.disabled,username:['doc_zhang','doc_li','elder_wang','elder_zhao','family_chen','admin','disabled_demo'][i]})),
+ items,profiles:{3:{heightCm:172,bloodType:'A',medicalHistory:'高血压史',allergyHistory:'未记录'},4:{heightCm:162,bloodType:'O',medicalHistory:'未记录',allergyHistory:'未记录'}},
+ limits:{'3SYS_BP':[90,140],'3GLU':[3.9,7],'4SYS_BP':[95,145]},
+ alerts:items.filter(x=>x.abnormal).map(x=>({...x,alertId:x.id,status:'PENDING',createdAt:x.measuredAt,metricValue:x.value})),
+ reports:[{elderId:'3',author:'1',recipientId:'3',startDate:'2026-12-20',endDate:'2026-12-25',summary:'收缩压 · 6 次测量，平均 126.83 mmHg',advice:'请核对本周两次偏离设定范围的记录，复诊时带上测量记录。',sentAt:'2026-12-26T09:30'}],
+ notes:[],msgs:[{senderId:'1',receiverId:'3',text:'王叔叔，本周的报告已经发给您了，有问题可以在这里留言。',type:'TEXT',createdAt:'2026-12-26T09:32'}],
+ notices:[{noticeId:'1',title:'元旦社区健康服务时间调整',createdAt:'2026-12-28',content:'1 月 1 日上午 9:00 至 11:00，社区服务中心一楼开放自助测量区。'},{noticeId:'2',title:'家庭测量记录交流会',createdAt:'2026-12-25',content:'周五下午两点在社区活动室见。欢迎带上自己的测量记录，一起交流使用心得。'}]}
+}
+let seq=0,timer,rec,limitTimer
+const empty=()=>({items:[],users:[],profiles:{},alerts:[],reports:[],notices:[],msgs:[],notes:[],limits:{}})
+const app=createApp({
+ data:()=>({roles,metrics,paths,palettes,scene:landscape(),theme:cached(themeKey,()=>[...palettes[0],62,20]),page:'home',panel:'',live:false,busy:false,uid:'3',account:null,db:cached(dataKey,fresh),eid:'3',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
  computed:{
-  user(){return people.find(p=>p.userId===this.uid)},
-  links(){return menu(this.user)},
-  page(){return resolve(this.user,this.path)},
-  current(){return routes.find(r=>r.path===this.page)},
-  elder(){return people.find(p=>p.userId===this.user?.elderId)},
-  doctor(){return this.user?.role==='DOCTOR'},
-  rows(){
-    if(!this.elder)return []
-    return [...records(this.user,this.elder.userId),...this.extra.filter(r=>r.elderId===this.elder.userId)]
-      .filter(r=>r.metric===this.metric).sort((a,b)=>Date.parse(a.measuredAt)-Date.parse(b.measuredAt))
-  },
-  summary(){
-    if(!this.rows.length)return '暂无记录'
-    const avg=this.rows.reduce((sum,r)=>sum+r.value,0)/this.rows.length
-    return this.rows.length+' 条 · 均值 '+avg.toFixed(2)+' '+metrics[this.metric][1]+' · 异常 '+this.rows.filter(r=>r.abnormal).length+' 次'
-  },
-  recipients(){return this.doctor?people.filter(p=>['FAMILY','ELDER'].includes(p.role)&&!p.disabled&&p.elderId===this.user.elderId):[]},
-  inbox(){return this.reports.filter(r=>r.to===this.uid)}
+ user(){return this.live?this.account:this.db.users.find(p=>p.userId===this.uid&&p.enabled)},
+ doctor(){return this.user?.role==='DOCTOR'},admin(){return this.user?.role==='ADMIN'},
+ links(){return menu(this.user).map(r=>({...r,title:({home:this.doctor?'医生工作台':this.admin?'管理概览':'我的首页',alerts:'异常预警',records:'测量记录',chat:'医患沟通',notices:'社区资讯'})[r.path]||r.title}))},
+ title(){return this.links.find(r=>r.path===this.page)?.title},
+ elders(){return this.live?this.directory:this.db.users.filter(p=>p.enabled&&p.role==='ELDER'&&(this.admin||p.userId===this.user?.elderId)).map(p=>({...p,elderId:p.userId}))},
+ elder(){return this.elders.find(e=>e.elderId===this.eid)},
+ contacts(){return this.db.users.filter(p=>p.enabled&&this.eid&&p.elderId===this.eid&&p.userId!==this.uid&&(this.doctor?['ELDER','FAMILY'].includes(p.role):p.role==='DOCTOR'))},
+ recipients(){return this.live?[this.elder&&{userId:this.eid,displayName:this.elder.displayName}].filter(Boolean):this.contacts},
+ list(){return !this.elder||this.admin?[]:this.db.items.filter(r=>r.elderId===this.eid).sort((a,b)=>b.measuredAt.localeCompare(a.measuredAt))},
+ filtered(){return this.list.filter(r=>r.metric===this.metric&&(!this.start||r.measuredAt.slice(0,10)>=this.start)&&(!this.end||r.measuredAt.slice(0,10)<=this.end))},
+ points(){return this.liveStats?.points||[...this.filtered].reverse()},
+ avg(){return this.points.length?(this.points.reduce((s,r)=>s+Number(r.value),0)/this.points.length).toFixed(2):'—'},
+ abnormal(){return this.points.filter(r=>r.abnormal).length},
+ chart(){const p=this.points.map(x=>Number(x.value)),min=Math.min(...p),span=Math.max(...p)-min
+ return this.points.map((r,i)=>({...r,x:p.length===1?330:34+i*592/(p.length-1),y:span?152-116*(p[i]-min)/span:92}))},
+ line(){return this.chart.map(p=>p.x+','+p.y).join(' ')},
+ alerts(){return this.db.alerts.filter(a=>a.elderId===this.eid)},
+ inbox(){return this.db.reports.filter(r=>r.elderId===this.eid&&(this.doctor?r.author===this.uid:r.recipientId===this.uid))},
+ messages(){return this.db.msgs.filter(m=>m.senderId===this.uid&&m.receiverId===this.peer||m.receiverId===this.uid&&m.senderId===this.peer).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))},
+ notices(){return this.db.notes.filter(n=>n.to===this.uid)},
+ profile(){return this.db.profiles[this.eid]||{}},
+ activeUsers(){return this.db.users.filter(p=>(p.displayName+p.username).includes(this.search))},
+ bindings(){return this.live?this.relations:this.db.users.filter(p=>p.elderId===this.eid&&['DOCTOR','FAMILY'].includes(p.role)&&this.eid).map(p=>({...p,type:p.role}))},
+ css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
- mounted(){window.addEventListener('hashchange',()=>{this.path=path();this.notice=''})},
+ watch:{theme:{deep:true,handler(v){try{localStorage.setItem(themeKey,JSON.stringify(v))}catch{}}}},
+ mounted(){if(!this.user)this.uid='6';this.select();document.addEventListener('pointermove',e=>{const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
  methods:{
-  reset(){this.notice='';this.metric='SYS_BP';this.value=this.time=this.advice=this.recipient='';this.path='home';location.hash='home'},
-  async connect(){
-   this.pending=true;this.sample=[];this.status='连接中'
-   try{
-    const items=await api.demo()
-    if(!Array.isArray(items)||items.length!==3||items.some((r,i)=>['source','heartRate','measuredAt'].some(k=>k==='measuredAt'?Date.parse(r[k])!==Date.parse(sample[i][k]):r[k]!==sample[i][k])))throw Error()
-    this.sample=items;this.status='后端样例已核对'
-   }catch{this.status='未连接或数据不符，请检查 8080 端口及 demo 配置'}
-   finally{this.pending=false}
-  },
-  offline(){this.sample=sample;this.status='离线样例'},
-  save(){
-    if(!this.elder||this.page!=='records')return
-    const [,,min,max]=metrics[this.metric]
-    if(!Number.isFinite(this.value)||this.value<min||this.value>max||!this.time)return
-    const measuredAt=this.time+':00+08:00'
-    if(this.rows.some(r=>Date.parse(r.measuredAt)===Date.parse(measuredAt))&&!confirm('同一时间已有该指标，仍要录入吗？'))return
-    const bounds=({'3SYS_BP':[90,140],'4SYS_BP':[95,145],'3GLU':[3.9,7]})[this.user.elderId+this.metric]
-    this.extra.push({elderId:this.user.elderId,metric:this.metric,value:this.value,measuredAt,source:this.user.role,abnormal:bounds?(this.value<bounds[0]||this.value>bounds[1]):null})
-    this.notice='已在本页模拟保存';this.value=''
-  },
-  send(){
-    const target=this.recipients.find(p=>p.userId===this.recipient)
-    if(!target||!this.rows.length||!this.advice.trim()||!confirm('模拟发送给'+target.displayName+'？'))return
-    this.reports.push({to:this.recipient,text:this.elder.displayName+' · '+metrics[this.metric][0]+' · '+this.summary+' · '+this.advice})
-    this.notice='已模拟发送，可切换收件人查看';this.advice=''
-  }
+ dateText,day,now,
+ say(s){this.toast=s;clearTimeout(timer);timer=setTimeout(()=>this.toast='',3600)},
+ name(id){return this.db.users.find(p=>p.userId===id)?.displayName||this.elders.find(p=>p.elderId===id)?.displayName||'账号 '+id},
+ notify(to,title){this.db.notes.unshift({to,title,createdAt:now()})},
+ persist(){if(!this.live)try{localStorage.setItem(dataKey,JSON.stringify(this.db))}catch{this.say('本机空间不足，新增数据仅在本页有效')}},
+ async run(fn){if(this.busy)return;this.busy=true;this.error=''
+ try{await fn()}catch(e){this.error=e.message==='Failed to fetch'?'无法连接后端，请检查服务':e.message;this.say(this.error)}finally{this.busy=false}},
+ close(){this.panel='';this.form={};this.error=''},
+ open(panel,form={}){this.form={...form};this.error='';this.panel=panel},
+ stop(){if(rec?.state==='recording'){rec.onstop=null;rec.stop();rec.stream.getTracks().forEach(t=>t.stop())}clearTimeout(limitTimer);this.recording=false},
+ clean(){seq++;this.stop();this.close();this.draft=this.search=this.start=this.end='';this.metric='SYS_BP';this.hover=-1;this.liveStats=null;this.peer='';Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={}},
+ exit(remote=true){if(remote&&this.live)api.request('/auth/logout','POST').catch(()=>{});api.clear();this.clean();this.account=null;this.uid='';this.eid='';this.db=empty();this.directory=[];this.relations=[];this.live=false;this.auth={}},
+ demo(id){this.exit();this.db=cached(dataKey,fresh);this.uid=id;this.select()},
+ select(){this.clean();this.eid=this.elders[0]?.elderId||'';this.go('home')},
+ async login(){await this.run(async()=>{await api.login(this.auth.username,this.auth.password)
+ const me=await api.me();this.live=true;this.account=me;this.uid=me.userId;this.db=empty();this.auth={};try{this.directory=await api.request('/elders');this.select()}catch(err){this.exit();throw err}})},
+ go(n){this.clean();this.page=this.links.some(r=>r.path===n)?n:'home'
+ if(location.hash!=='#'+this.page)location.hash=this.page
+ if(this.page==='chat')this.peer=this.contacts[0]?.userId||''
+ this.range();this.load().then(()=>this.scroll());window.scrollTo(0,0)},
+ range(){this.end=this.live?day():this.list[0]?.measuredAt.slice(0,10)||day();this.start=day(this.end,-29)},
+ async pages(url){let out=[],page=1
+ while(true){const a=await api.request(url+'?page='+page+'&size=20');out.push(...a.items);if(!a.items.length||out.length>=a.total||a.items.length<20)return out;page++}},
+ async load(){
+ if(!this.live)return
+ const epoch=++seq,e=this.eid,p='/elders/'+e,n=this.page
+ this.liveStats=null;this.db=empty();this.relations=[]
+ try{
+ const next=empty()
+ const tasks=[]
+ const read=(k,url,add={})=>tasks.push(this.pages(url).then(rows=>next[k]=rows.map(r=>({...r,...add}))))
+ if(this.admin)read('users','/users')
+ if(this.admin&&e&&n==='relations')tasks.push(api.request(p+'/relations').then(r=>{if(epoch===seq)this.relations=r}))
+ if(['home','notices'].includes(n))read('notices','/notices')
+ read('notes','/notifications',{to:this.uid})
+ if(e&&!this.admin){
+ if(['home','records','stats','reports'].includes(n))read('items',p+'/records',{elderId:e})
+ if(this.doctor&&['home','alerts'].includes(n))read('alerts',p+'/alerts',{elderId:e})
+ if(n==='archive')tasks.push(api.archive(e).then(x=>next.profiles[e]=x||{}))
+ if(n==='reports')read('reports',p+'/reports',{elderId:e,author:this.uid})
+ if(n==='chat'&&/^\d+$/.test(this.peer))read('msgs','/conversations/'+this.peer+'/messages')
+ }
+ await Promise.all(tasks);if(epoch===seq){this.db=next;this.error='';if(n==='home'&&this.list.length){this.end=this.list[0].measuredAt.slice(0,10);this.start=day(this.end,-29)}}
+ }catch(e){if(epoch===seq)this.error=e.message}
  },
- template:`
- <header><b>颐脉 / 前端联调</b><label>模拟身份 <select v-model="uid" @change="reset"><option value="">退出</option><option v-for="p in people" :value="p.userId" :disabled="p.disabled">{{p.displayName}} · {{roles[p.role]}}</option></select></label></header>
- <p>仅供开发测试。身份和业务数据均为虚构，刷新后重置。请勿输入真实个人信息。</p>
- <nav><a v-for="r in links" :href="'#'+r.path" :aria-current="page===r.path?'page':null">{{r.title}}</a></nav>
- <h1 v-if="page==='login'">请选择模拟身份</h1>
- <h1 v-else-if="page==='forbidden'">无权访问或页面不存在</h1>
- <template v-else>
- <h1>{{page==='home'&&doctor?'医生工作台':current.title}}</h1>
- <template v-if="page==='home'">
- <p v-if="elder">{{doctor?'负责老人':'当前老人'}} · {{elder.displayName}}　{{metrics[metric][0]}}概览</p>
- <p v-if="elder">{{summary}}　<a href="#records">录入测量</a>　<a href="#reports">建议报告</a></p>
- <p v-if="!elder">请通过菜单管理账号、人员关系和社区公告。</p>
- <section v-if="elder"><h2>三来源心率 · {{status}}</h2>
- <button @click="connect" :disabled="pending">连接后端样例</button> <button @click="offline" :disabled="pending">恢复离线样例</button>
- <p v-for="r in sample">{{r.measuredAt.slice(0,10)}}　{{sources[r.source]}}　{{r.heartRate}} 次/分</p></section>
- </template>
- <template v-else-if="elder && (['records','stats'].includes(page)||(page==='reports'&&doctor))">
- <label>{{elder.displayName}}　指标 <select v-model="metric" @change="value=notice=''"><option v-for="(m,k) in metrics" :value="k">{{m[0]}}</option></select></label>
- <p>{{summary}}</p>
- <form v-if="page==='records'" @submit.prevent="save">
- <label>测量时间（北京时间）<input type="datetime-local" required v-model="time"></label>
- <label>{{metrics[metric][1]}} <input type="number" required step="0.01" :min="metrics[metric][2]" :max="metrics[metric][3]" v-model.number="value"></label><button>模拟保存</button></form>
- <table v-if="rows.length"><thead><tr><th>北京时间</th><th>来源</th><th>数值</th><th>状态</th></tr></thead>
- <tbody><tr v-for="r in rows"><td>{{r.measuredAt.slice(0,16).replace('T',' ')}}</td><td>{{sources[r.source]}}</td><td>{{r.value}}</td><td>{{r.abnormal?'异常':(['HR','DIA_BP','WEIGHT'].includes(metric)||r.abnormal===null||user.elderId==='4'&&metric==='GLU'?'未设阈值':'范围内')}}</td></tr></tbody></table>
- <form v-if="page==='reports'" @submit.prevent="send"><label>建议 <textarea required v-model="advice"></textarea></label>
- <select aria-label="收件人" v-model="recipient" required><option value="">选择收件人</option><option v-for="p in recipients" :value="p.userId">{{p.displayName}}</option></select><button :disabled="!rows.length||!advice.trim()">模拟发送</button></form>
- </template>
- <template v-else-if="page==='reports'"><p v-if="!inbox.length">暂无本次演示报告</p><p v-for="r in inbox">{{r.text}}</p></template>
- <p v-else>{{current.id}} · 已配置菜单与路由，业务页待接入。</p>
- <p role="status">{{notice}}</p></template>`
-}).mount('#app')
+ add(){this.open('record',{metric:this.metric,time:now()})},
+ async finish(s){this.close();this.persist();this.say(s);await this.load()},
+ save(){this.run(async()=>{
+ const {metric,time,value}=this.form,measuredAt=time+':00+08:00',unit=metric==='HR'?'bpm':metrics[metric][1]
+ const payload={metric,unit,value,measuredAt},e=this.eid
+ let alert=false
+ if(this.live){
+ const send=confirmDuplicate=>api.request('/elders/'+e+'/records','POST',{...payload,confirmDuplicate})
+ let r
+ try{r=await send(false)}catch(err){if(err.code!==409)throw err;if(!confirm('附近有重复或冲突记录，确认保留两次？'))return;r=await send(true)}
+ alert=r.abnormal
+ }else{
+ if(this.list.some(x=>x.metric===metric&&Math.abs(Date.parse(x.measuredAt)-Date.parse(measuredAt))<=60000)&&!confirm('一分钟内已有记录，确认保留两次？'))return
+ const b=this.db.limits[e+metric];alert=b&&(value<b[0]||value>b[1])
+ const item={...payload,id:ids(),source:this.user.role,elderId:e,enteredBy:this.uid,abnormal:!!alert}
+ this.db.items.push(item)
+ if(alert){this.db.alerts.unshift({...item,metricValue:value,alertId:item.id,status:'PENDING',createdAt:now()});this.db.users.filter(u=>u.elderId===e&&u.role==='DOCTOR').forEach(u=>this.notify(u.userId,'新增异常测量 · '+metrics[metric][0]))}
+ }
+ this.metric=metric;this.end=time.slice(0,10);this.start=day(this.end,-29);this.liveStats=null
+ await this.finish(alert?'已保存，测量值超出设定范围':'测量已保存')
+ })},
+ update(kind,obj={}){this.run(async()=>{
+ const f=this.form,e=this.eid,p='/elders/'+e,db=this.db
+ const act=async(url,method,body,local)=>{if(this.live)await api.request(url,method,body);else local()}
+ if(kind==='archive')await act(p+'/archive','PUT',f,()=>db.profiles[e]={...f})
+ if(kind==='limit'){
+ if(f.lower>=f.upper)throw Error('上限需要高于下限')
+ await act(p+'/thresholds/'+f.metric,'PUT',{lower:f.lower,upper:f.upper},()=>db.limits[e+f.metric]=[f.lower,f.upper])
+ }
+ if(kind==='handle')await act(p+'/alerts/'+obj.alertId+'/handle','PATCH',null,()=>obj.status='HANDLED')
+ if(kind==='notice'){
+ const x={title:f.title.trim(),content:f.content.trim()}
+ if(!x.title||!x.content)throw Error('请填写标题和正文')
+ await act('/notices'+(f.noticeId?'/'+f.noticeId:''),f.noticeId?'PUT':'POST',x,()=>{
+ if(f.noticeId)Object.assign(db.notices.find(n=>n.noticeId===f.noticeId),x)
+ else db.notices.unshift({...x,noticeId:ids(),createdAt:now()})})
+ }
+ if(kind==='remove'){if(!confirm('确认撤下这条公告？'))return;await act('/notices/'+obj.noticeId,'DELETE',null,()=>db.notices=db.notices.filter(x=>x!==obj))}
+ if(kind==='user'){
+ if(db.users.some(u=>u.username===f.username))throw Error('账号名已使用')
+ await act('/users','POST',f,()=>{const id=String(Date.now());db.users.push({userId:id,displayName:f.displayName,username:f.username,enabled:true,role:f.role,elderId:f.role==='ELDER'?id:null})})
+ }
+ if(kind==='toggle'){if(!confirm('确认更改 '+obj.displayName+' 的账号状态？'))return
+ await act('/users/'+obj.userId+'/status','PATCH',{enabled:!obj.enabled},()=>obj.enabled=!obj.enabled)}
+ if(kind==='bind'){
+ const u=db.users.find(x=>x.userId===f.userId)
+ if(!u||!e)throw Error('请选择关联对象')
+ if(!confirm('确认建立关系？同一老人的原负责医生将随改派失去权限。'))return
+ await act(p+'/relations','POST',{type:u.role,userId:u.userId},()=>{
+ if(u.role==='DOCTOR')db.users.filter(x=>x.role==='DOCTOR'&&x.elderId===e).forEach(x=>x.elderId=null)
+ u.elderId=e})
+ }
+ if(kind==='unbind'){if(!confirm('解除后该用户将失去关联数据访问权，继续吗？'))return
+ await act(p+'/relations/'+obj.relationId,'DELETE',null,()=>db.users.find(x=>x.userId===obj.userId).elderId=null)}
+ if(kind==='report'){
+ if(!this.points.length||!f.advice?.trim()||!f.recipientId)throw Error('请核对数据、建议和收件人')
+ if(!confirm('确认发送给 '+this.name(f.recipientId)+'？'))return
+ const body={start:this.start,end:day(this.end,1),metric:this.metric,advice:f.advice,recipientId:f.recipientId}
+ await act(p+'/reports','POST',body,()=>{
+ db.reports.unshift({...body,elderId:e,author:this.uid,startDate:this.start,endDate:this.end,sentAt:now(),summary:metrics[this.metric][0]+' · '+this.points.length+' 次测量，均值 '+this.avg+' '+metrics[this.metric][1]+'，异常 '+this.abnormal+' 次'})
+ this.notify(f.recipientId,'收到新的健康建议报告')})
+ }
+ await this.finish(kind==='report'?'报告已发送':'操作成功')
+ })},
+ query(){this.run(async()=>{
+ if(!this.start||!this.end||this.start>this.end)throw Error('请检查日期范围')
+ if(this.live){const n=seq,signature=[this.eid,this.metric,this.start,this.end].join(),a=await api.stats(this.eid,this.metric,this.start,day(this.end,1));if(seq===n&&signature===[this.eid,this.metric,this.start,this.end].join())this.liveStats=a}
+ })},
+ send(type='TEXT',file){this.run(async()=>{
+ const peer=this.peer,body=this.draft.trim(),owner=this.uid
+ if(!peer||(!this.live&&!this.contacts.some(c=>c.userId===peer)))throw Error('请先选择联系人')
+ if(type==='TEXT'&&!body)return
+ if(file&&(!/^(image\/(png|jpeg)|audio\/(webm|ogg))/.test(file.type)||file.size>5242880))throw Error('仅支持 5 MB 以内的 PNG、JPEG、WebM 或 OGG')
+ if(this.live){
+ const payload=file?(await api.upload(peer,file)).attachmentId:body
+ if(this.uid!==owner)return
+ await api.message(peer,type,payload)
+ }else{
+ const url=file?await new Promise((ok,fail)=>{let r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(file)}):''
+ if(this.uid!==owner)return
+ this.db.msgs.push({type,text:body,url,senderId:this.uid,receiverId:peer,createdAt:now()})
+ this.notify(peer,'收到来自 '+this.user.displayName+' 的消息');this.persist()
+ }
+ if(type==='TEXT')this.draft=''
+ await this.load();this.scroll()
+ })},
+ scroll(){this.$nextTick(()=>{let el=this.$refs.log;if(el)el.scrollTop=el.scrollHeight})},
+ async voice(){if(this.recording){rec.stop();return}
+ const epoch=seq,peer=this.peer
+ try{
+ let stream=await navigator.mediaDevices.getUserMedia({audio:true})
+ if(seq!==epoch||this.peer!==peer){stream.getTracks().forEach(t=>t.stop());return}
+ const parts=[]
+ try{rec=new MediaRecorder(stream,{mimeType:'audio/webm'})}catch(e){stream.getTracks().forEach(t=>t.stop());throw e}
+ rec.ondataavailable=e=>parts.push(e.data)
+ rec.onstop=()=>{clearTimeout(limitTimer);stream.getTracks().forEach(t=>t.stop());this.recording=false;if(this.peer===peer&&this.page==='chat')this.send('VOICE',new File(parts,'voice.webm',{type:'audio/webm'}))}
+ rec.start();this.recording=true;limitTimer=setTimeout(()=>{if(this.recording)rec.stop()},60000)
+ }catch{this.say('无法录音，请检查浏览器和麦克风权限')}},
+ attachment(m){this.run(async()=>{const n=seq,b=await api.request('/attachments/'+encodeURIComponent(m.attachmentId)+'?conversationId='+encodeURIComponent(this.peer));if(n===seq)this.files[m.attachmentId]=URL.createObjectURL(b)})},
+ resetDemo(){if(this.live||!confirm('清除本机演示记录和聊天并恢复初始数据？'))return;this.db=fresh();this.persist();this.uid='3';this.select()},
+ pick(i){this.theme=[...palettes[i],62,20]},
+ contact(){this.stop();Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={};this.draft='';this.db.msgs=this.live?[]:this.db.msgs;this.load().then(()=>this.scroll())},
+ },
+ template:layout
+})
+app.component('ico',{props:['n'],data:()=>({paths}),template:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[n]"/></svg>'})
+const vm=app.mount('#app')
