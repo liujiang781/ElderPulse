@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>颐脉 · 接口联调</title>
+<h1>颐脉 · 三来源心率样例</h1>
+<p>仅用于本地联调，全部为虚构数据。心率单位为次/分钟。</p>
+<pre id="result">正在请求样例…</pre>
+<script>
+const result = document.getElementById('result')
+fetch('/api/demo/records').then(response => response.json()).then(({data}) => {
+    result.textContent = data.map(row =>
+        [row.measuredAt, row.source, row.heartRate].join('    ')
+    ).join('\n')
+}).catch(() => { result.textContent = '读取失败，请检查 /api/demo/records' })
+</script>
+</html>
