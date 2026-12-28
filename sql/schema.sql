@@ -1,7 +1,7 @@
 -- ============================================================
 -- 颐脉 ElderPulse｜数据库建表脚本
 -- 数据库：elder_pulse   MySQL 8   字符集：utf8mb4   引擎：InnoDB
--- 负责人：B（需求分析、数据库及健康业务）
+-- 负责人：B（需求分析、数据库与测试）
 -- 说明：本脚本只建库建表，不含真实个人健康数据。样例数据见 seed.sql。
 -- ============================================================
 
@@ -107,16 +107,19 @@ CREATE TABLE health_record (
   metric_id     BIGINT UNSIGNED NOT NULL COMMENT '指标ID',
   metric_value  DECIMAL(10,2) NOT NULL COMMENT '指标值（单位见指标字典）',
   measured_at   DATETIME NOT NULL COMMENT '测量时间',
+  batch_id      CHAR(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL COMMENT '服务端生成的测量批次号',
   source        ENUM('ELDER','FAMILY','DOCTOR','DEVICE') NOT NULL COMMENT '来源',
   entered_by    BIGINT UNSIGNED NOT NULL COMMENT '录入人用户ID',
-  is_abnormal   TINYINT NOT NULL DEFAULT 0 COMMENT '是否异常：1是，0否',
+  is_abnormal   TINYINT DEFAULT NULL COMMENT '1异常，0正常，NULL未评估',
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (record_id),
+  UNIQUE KEY uk_batch_metric (batch_id, metric_id),
   KEY idx_elder_metric_time (elder_user_id, metric_id, measured_at),
   KEY idx_measured_at (measured_at),
   CONSTRAINT fk_record_elder  FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id),
   CONSTRAINT fk_record_metric FOREIGN KEY (metric_id)     REFERENCES metric_dict (metric_id),
-  CONSTRAINT fk_record_enter  FOREIGN KEY (entered_by)    REFERENCES sys_user (user_id)
+  CONSTRAINT fk_record_enter  FOREIGN KEY (entered_by)    REFERENCES sys_user (user_id),
+  CONSTRAINT chk_record_abnormal CHECK (is_abnormal IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='多源健康数据记录';
 
 -- ------------------------------------------------------------
@@ -165,10 +168,11 @@ CREATE TABLE alert_record (
 
 -- ------------------------------------------------------------
 -- 9. chat_message 沟通消息（F09）
--- 会话权限由后端按 doctor_elder 与 family_binding 校验，不在表中冗余存放。
+-- 同一医生与家属可能联系多位老人，消息必须记录所讨论的老人。
 -- ------------------------------------------------------------
 CREATE TABLE chat_message (
   message_id     BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '消息ID',
+  elder_user_id  BIGINT UNSIGNED NOT NULL COMMENT '会话关联的老人用户ID',
   sender_id      BIGINT UNSIGNED NOT NULL COMMENT '发送人用户ID',
   receiver_id    BIGINT UNSIGNED NOT NULL COMMENT '接收人用户ID',
   content_type   ENUM('TEXT','IMAGE','VOICE') NOT NULL DEFAULT 'TEXT' COMMENT '消息类型',
@@ -177,8 +181,9 @@ CREATE TABLE chat_message (
   is_read        TINYINT NOT NULL DEFAULT 0 COMMENT '是否已读：1是，0否',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   PRIMARY KEY (message_id),
-  KEY idx_pair_time (sender_id, receiver_id, created_at),
+  KEY idx_pair_time (elder_user_id, sender_id, receiver_id, created_at, message_id),
   KEY idx_receiver (receiver_id, is_read),
+  CONSTRAINT fk_msg_elder    FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id),
   CONSTRAINT fk_msg_sender   FOREIGN KEY (sender_id)   REFERENCES sys_user (user_id),
   CONSTRAINT fk_msg_receiver FOREIGN KEY (receiver_id) REFERENCES sys_user (user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='医患沟通消息';
@@ -194,7 +199,7 @@ CREATE TABLE health_report (
   period_end     DATE NOT NULL COMMENT '统计结束日期',
   summary        VARCHAR(1000) DEFAULT NULL COMMENT '时段摘要',
   suggestion     VARCHAR(2000) DEFAULT NULL COMMENT '健康建议',
-  receiver_id    BIGINT UNSIGNED NOT NULL COMMENT '收件人（老人或家属）',
+  receiver_id    BIGINT UNSIGNED DEFAULT NULL COMMENT '收件人（老人或有效绑定家属），草稿可暂缺',
   status         ENUM('DRAFT','SENT') NOT NULL DEFAULT 'DRAFT' COMMENT '状态',
   created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   sent_at        DATETIME DEFAULT NULL COMMENT '发送时间',
@@ -204,7 +209,11 @@ CREATE TABLE health_report (
   CONSTRAINT fk_report_elder    FOREIGN KEY (elder_user_id)  REFERENCES sys_user (user_id),
   CONSTRAINT fk_report_doctor   FOREIGN KEY (doctor_user_id) REFERENCES sys_user (user_id),
   CONSTRAINT fk_report_receiver FOREIGN KEY (receiver_id)    REFERENCES sys_user (user_id),
-  CONSTRAINT chk_period CHECK (period_start <= period_end)
+  CONSTRAINT chk_period CHECK (period_start <= period_end),
+  CONSTRAINT chk_report_send CHECK (
+    (status = 'DRAFT' AND sent_at IS NULL)
+    OR (status = 'SENT' AND receiver_id IS NOT NULL AND sent_at IS NOT NULL)
+  )
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='健康建议报告';
 
 -- ------------------------------------------------------------
