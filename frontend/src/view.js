@@ -14,10 +14,12 @@ const graph=`
 const filters=`<div class="row controls"><label>指标<select v-model="metric" @change="liveStats=null"><option v-for="(m,k) in metrics" :value="k">{{m[0]}}</option></select></label><label>开始日期<input type="date" v-model="start" @change="liveStats=null"></label><label>结束日期<input type="date" v-model="end" @change="liveStats=null"></label><button @click="query">查询</button></div>`
 const news=`<button class="entry" v-for="n in db.notices.slice(0,page==='home'?3:db.notices.length)" @click="open('article',n)"><span>{{n.title}}</span><small>{{dateText(n.createdAt).slice(0,10)}}　↗</small></button><p v-if="!db.notices.length">暂时没有公告</p>`
 export const layout=`
-<div class="shell" :data-role="appearance" :class="{compact:appearance!=='ELDER'}" :style="css" @keydown.esc="close">
-<div class="scene" v-html="scene"></div><div class="grain"></div>
+<div class="shell" :data-finish="finish" :data-role="appearance" :class="{compact:appearance!=='ELDER'}" :style="css" @keydown.esc="close">
+<template v-if="finish==='classic'"><div class="scene" v-html="scene"></div><div class="grain"></div></template>
+<div v-else-if="finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
 <header><div class="brand"><ico n="logo"/>颐脉 <b>ElderPulse</b></div>
 <div class="row">
+<div class="finishSwitch" v-if="appearance!=='ELDER'"><button v-for="(text,key) in {frost:'雾面',paper:'留白'}" :aria-pressed="finish===key" @click="finishes[appearance]=key">{{text}}</button></div>
 <button class="tool" @click="panel=panel==='theme'?'':'theme'"><ico n="color"/> 调色</button>
 <template v-if="user">
 <button class="tool" @click="open('notes')" aria-label="站内通知"><ico n="bell"/>{{notices.length||''}}</button>
@@ -100,10 +102,10 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div class="glass modal" role="dialog" aria-modal="true">
 <div class="between"><h2>{{({theme:'调色台',notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
 <template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="row swatches"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
-<label class="entry" v-for="(l,i) in labels">{{l}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
-<label>玻璃白度 · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
+<label class="entry" v-for="(l,i) in labels">{{finish==='classic'?l:['底色','反光','阴影','强调色','文字'][i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
+<template v-if="finish!=='paper'"><label>玻璃白度 · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
 <label>模糊程度 · {{theme[7]}} px<input type="range" min="0" max="48" v-model="theme[7]"></label>
-<button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
+<label>磨砂颗粒 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>
 <template v-if="!live"><small>切换演示身份 · 仅使用虚构数据</small><button class="entry" v-for="p in db.users.filter(x=>x.enabled)" @click="demo(p.userId)">{{p.displayName}}<small>{{roles[p.role]}}</small></button></template>
 <button v-if="!live" @click="resetDemo">重置演示数据</button> <button @click="exit()">{{live?'退出':'进入正式登录'}}</button></template>

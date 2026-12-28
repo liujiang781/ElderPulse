@@ -114,3 +114,56 @@ aside.glass{position:sticky}
 .compact .floating input[type=range]{padding:0}
 .compact .navTitle{white-space:nowrap}
 @media(max-width:1340px){.compact nav button{padding:9px 8px}.compact .navTitle{display:none}}
+
+/* Two desktop finishes. Text and measurement colors always come from the role palette. */
+.shell .glass:before{opacity:var(--grit)}
+.compact .finishSwitch{display:flex;padding:3px;border-radius:8px;background:#ffffff54;border:1px solid #ffffff9c}
+.compact .finishSwitch button{padding:4px 16px;background:none;border:none;box-shadow:none;backdrop-filter:none}
+.compact .finishSwitch [aria-pressed=true]{background:#fffffff2;box-shadow:0 1px 5px #1a2f4119;color:var(--accent)}
+.refraction{position:fixed;inset:0;overflow:hidden;z-index:-2;background:linear-gradient(117deg,color-mix(in srgb,var(--sky) 21%,white),#fbfcff 37%,var(--sky) 95%)}
+.refraction i{position:absolute;display:block;pointer-events:none;width:137vw;height:75vh;left:-14vw;top:48%;transform:rotate(-23deg);border-radius:50%;background:linear-gradient(175deg,var(--sky),var(--accent) 40%,var(--hill));box-shadow:inset 0 1px 2px white,inset 0 38px 95px #fff8}
+.refraction i:nth-child(2){top:60%;left:-36vw;transform:rotate(9deg);background:linear-gradient(171deg,#fffc,var(--light) 28%,var(--sky) 58%,var(--hill));opacity:.83}
+.refraction i:nth-child(3){top:68%;left:15vw;transform:rotate(-34deg);background:linear-gradient(178deg,white,var(--sky) 15%,var(--accent) 45%,var(--hill));opacity:.72}
+.compact main,.compact header{width:min(89%,1390px)}
+.compact .intro{min-height:111px}
+.compact .brand b{font-weight:540;letter-spacing:-.45px}
+.compact .date{letter-spacing:.3px}
+.compact h1{font-size:28px;font-weight:620}
+.compact .heroNum strong{font-size:42px;font-weight:550;letter-spacing:-1px}
+.compact .summary b,.compact .entry b{font-weight:570}
+.compact .dashboard{gap:18px}
+.compact .low{margin-top:18px}
+.compact .glass:before{filter:grayscale(1) contrast(2.2);mix-blend-mode:soft-light;background-color:transparent}
+[data-finish=frost] .glass:not(.modal):not(.login){
+background:linear-gradient(115deg,#ffffff50,transparent 53%,#ffffff29),var(--mist);
+backdrop-filter:blur(var(--blur)) saturate(136%);
+border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #ffffff55,0 8px 32px #1834530b}
+[data-finish=frost] .glass:not(.modal):before{mix-blend-mode:normal;opacity:calc(var(--grit) * .49);filter:grayscale(1) contrast(2.5)}
+[data-finish=frost] aside.glass{background:#ffffff60}
+.compact nav button.on,.compact nav button.on:hover:not(:disabled){color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#fffc);box-shadow:none}
+.compact nav button,.compact .tail button{font-weight:500}
+.compact .primary{box-shadow:none}
+[data-finish=paper]{background:#fcfcfd}
+[data-finish=paper] header{border-bottom:1px solid var(--line);padding:21px 0}
+[data-finish=paper] .finishSwitch{background:#ecedf0}
+[data-finish=paper] .glass:not(.modal){background:transparent;backdrop-filter:none;border:none;border-radius:0;box-shadow:none}
+[data-finish=paper] .glass:before{content:none}
+[data-finish=paper] main{display:grid;grid-template-columns:186px minmax(0,1fr);gap:44px}
+[data-finish=paper] aside.glass{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:calc(100vh - 118px);border-right:1px solid var(--line);padding:40px 22px 12px 0}
+[data-finish=paper] .navTitle{order:0;display:block;margin:0 0 18px;padding:0 10px}
+[data-finish=paper] nav{display:grid;gap:6px}
+[data-finish=paper] nav button{padding:12px;gap:13px}
+[data-finish=paper] .tail{margin-top:auto;border:none}
+[data-finish=paper] .intro{padding:40px 0 26px;border-bottom:2px solid var(--ink)}
+[data-finish=paper] .dashboard{gap:0;grid-template-columns:1.9fr 1fr;padding:27px 0;border-bottom:1px solid var(--line)}
+[data-finish=paper] .dashboard .pad{padding:0 30px 0 0}
+[data-finish=paper] .dashboard .pad+.pad{border-left:1px solid var(--line);padding:0 0 0 30px}
+[data-finish=paper] .low{margin-top:0}
+[data-finish=paper] .heroNum{margin:16px 0}
+[data-finish=paper] .metricList .entry{padding:13px 7px}
+[data-finish=paper] article>section.pad{padding:26px 0;border-bottom:1px solid var(--line)}
+[data-finish=paper] .metricList .selected,[data-finish=paper] nav .on{border-radius:0;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+[data-finish=paper] .entry:hover:not(:disabled){background:#00000006;box-shadow:none}
+[data-finish=paper] .login.glass{padding:60px 0}
+.compact .floating .modal{max-height:calc(100vh - 96px)}
+
