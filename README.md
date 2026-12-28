@@ -20,7 +20,7 @@ java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=demo
 ## 三人协作
 
 1. 每人使用自己的 Git 身份。首次从 [GitHub](https://github.com/liujiang781/ElderPulse) 克隆，已有仓库先确认工作区无未保存的修改，再执行 `git switch main` 和 `git pull --ff-only origin main`。
-2. 从最新 main 新建短期分支，如 `git switch -c feature/health`。A 负责 system，B 负责 health，C 负责 frontend。共享接口改动先更新约定并通知使用方。
+2. A 在 `feature/system` 维护全部后端、接口和部署。B 负责需求、数据库、测试与报告汇总，C 负责全部前端及页面联调。各自使用个人分支，共享接口改动先更新约定并通知使用方。
 3. 使用 `git add <具体文件>` 和 `git diff --cached` 检查范围，按功能提交，如 `feat(F05): 保存测量来源`。不提交密码、本地配置或真实健康资料。
 4. 推送本人分支，发起合并请求，附功能编号、复现方法和测试结果。由分工表的审查人复核，A 合并通过的改动。每日同步[任务表](docs/任务跟踪表.md)，每人保留本人的提交和审查记录。
 
