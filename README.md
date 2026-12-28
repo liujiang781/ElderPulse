@@ -35,4 +35,4 @@ java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=dev,demo
 ## 当前目录
 
 - backend 为 Spring Boot 后端，构建产物和测试报告位于本地 backend/target。
-- docs 为课程计划、需求与设计材料。B 后续维护 database 脚本，C 后续建立 frontend 项目。
+- sql 为建库及样例数据脚本。按[后端接入说明](docs/后端接入说明.md)启用 mysql 进行业务联调。docs 存放课程计划、需求与设计材料。

@@ -1,6 +1,6 @@
 package cn.elderpulse.config;
 
-import cn.elderpulse.modules.chat.NotificationSocket;
+import cn.elderpulse.modules.chat.websocket.NotificationSocket;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;

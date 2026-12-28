@@ -1,8 +1,8 @@
 package cn.elderpulse.demo;
 
 import cn.elderpulse.common.ApiResult;
-import cn.elderpulse.modules.health.HealthRules;
-import cn.elderpulse.modules.health.Measurement;
+import cn.elderpulse.modules.health.domain.HealthRules;
+import cn.elderpulse.modules.health.domain.Measurement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.Duration;

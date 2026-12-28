@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.notice.mapper.AnnouncementMapper">
+    <select id="published" resultType="cn.elderpulse.modules.notice.model.response.NoticeResponse">
+        select cast(announcement_id as char) noticeId,title,content,created_at createdAt
+        from announcement where status='PUBLISHED'
+        order by announcement_id desc
+    </select>
+</mapper>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.health.mapper.HealthRecordMapper">
+    <select id="history" resultType="cn.elderpulse.modules.health.model.response.HealthRecordResponse">
+        select cast(record_id as char) recordId,metric_code metric,metric_value as `value`,unit,
+        measured_at measuredAt,source,is_abnormal abnormal from health_record join metric_dict using(metric_id)
+        where elder_user_id=#{elder}
+        order by measured_at desc, record_id desc
+    </select>
+</mapper>

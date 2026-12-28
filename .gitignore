@@ -12,10 +12,10 @@ backend/target/
 application*.properties
 application*.yml
 application*.yaml
-!backend/src/main/resources/application.properties
-!backend/src/main/resources/application-demo.properties
-!backend/src/main/resources/application-dev.properties
-!backend/src/main/resources/application-mysql.properties
+!backend/src/main/resources/application.yml
+!backend/src/main/resources/application-demo.yml
+!backend/src/main/resources/application-dev.yml
+!backend/src/main/resources/application-mysql.yml
 *.pem
 *.key
 *.p12

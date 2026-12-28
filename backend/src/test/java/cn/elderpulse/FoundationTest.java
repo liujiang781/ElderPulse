@@ -3,7 +3,7 @@ package cn.elderpulse;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.elderpulse.common.PageQuery;
 import cn.elderpulse.common.PageResult;
-import cn.elderpulse.modules.chat.NotificationSocket;
+import cn.elderpulse.modules.chat.websocket.NotificationSocket;
 import cn.elderpulse.security.AccessDirectory;
 import cn.elderpulse.security.Role;
 import jakarta.validation.Validator;
@@ -62,6 +62,15 @@ class FoundationTest {
                 {"current":{"elderId":1,"metric":"HEART_RATE","value":72,
                 "measuredAt":"2025-01-01T09:00:00+08:00","source":"ELDER"},"recent":[]}
                 """)).andExpect(status().isOk()).andExpect(jsonPath("$.data.alert").value("UNASSESSED"));
+    }
+
+    @Test void preflightAllowsOnlyConfiguredOriginsWithoutLogin() throws Exception {
+        for (String origin : new String[]{"http://localhost:5173","http://unknown.invalid"}) {
+            mvc.perform(options("/api/attachments").header("Origin",origin)
+                    .header("Access-Control-Request-Method","POST")
+                    .header("Access-Control-Request-Headers","authorization,content-type"))
+                    .andExpect(origin.equals("http://localhost:5173") ? status().isOk() : status().isForbidden());
+        }
     }
 
     @Test void attachmentAccessCheckedOnEveryRequest() throws Exception {

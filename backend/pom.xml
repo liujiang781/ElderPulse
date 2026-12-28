@@ -74,10 +74,10 @@
                 <directory>src/main/resources</directory>
                 <filtering>false</filtering>
                 <includes>
-                    <include>application.properties</include>
-                    <include>application-demo.properties</include>
-                    <include>application-dev.properties</include>
-                    <include>application-mysql.properties</include>
+                    <include>application.yml</include>
+                    <include>application-demo.yml</include>
+                    <include>application-dev.yml</include>
+                    <include>application-mysql.yml</include>
                     <include>demo/static/**</include>
                     <include>mapper/**/*.xml</include>
                 </includes>

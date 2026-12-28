@@ -17,6 +17,11 @@ import org.springframework.web.context.request.WebRequest;
 @RestControllerAdvice
 @Slf4j
 class ApiErrors extends ResponseEntityExceptionHandler {
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    ResponseEntity<ApiResult<Void>> duplicate() {
+        return ResponseEntity.status(409).body(new ApiResult<>(409, "记录已存在", null));
+    }
+
     @ExceptionHandler(NotLoginException.class)
     ResponseEntity<ApiResult<Void>> loginRequired() {
         return ResponseEntity.status(401).body(new ApiResult<>(401, "请先登录或重新登录", null));

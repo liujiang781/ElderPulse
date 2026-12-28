@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.health.mapper.ElderProfileMapper">
+    <insert id="upsert">
+        insert into elder_profile (elder_user_id, medical_history, allergy_history, blood_type, height_cm, updated_by)
+        values (#{elderUserId}, #{medicalHistory}, #{allergyHistory}, #{bloodType}, #{heightCm}, #{updatedBy})
+        on duplicate key update
+            medical_history=#{medicalHistory},
+            allergy_history=#{allergyHistory},
+            blood_type=#{bloodType},
+            height_cm=#{heightCm},
+            updated_by=#{updatedBy}
+    </insert>
+</mapper>
