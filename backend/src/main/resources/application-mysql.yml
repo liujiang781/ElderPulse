@@ -1,0 +1,9 @@
+# 这是共享模板，禁止直接填写账号和密码。请设置环境变量或使用外部 local 配置。
+spring:
+  datasource:
+    url: "${DB_URL:jdbc:mysql://localhost:3306/elder_pulse?serverTimezone=Asia/Shanghai}"
+    username: "${DB_USER}"
+    password: "${DB_PASSWORD}"
+  sql:
+    init:
+      mode: never
