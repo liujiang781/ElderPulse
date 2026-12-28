@@ -7,6 +7,7 @@
 -- ============================================================
 
 USE elder_pulse;
+START TRANSACTION;
 
 -- ------------------------------------------------------------
 -- 1. 用户（user_id 固定，便于接口样例和测试用例引用）
@@ -18,7 +19,7 @@ INSERT INTO sys_user (user_id, username, password_hash, real_name, role, phone, 
 (4, 'elder_zhao',  '$2b$10$PmcR1ZuqyOR/RnQU8/.AoukqK65v4E8FMcXknbY1Kv4znIgSZFAbK', '赵秀兰', 'ELDER',  '13800000004', 'DEMO-0004', 1),
 (5, 'family_chen', '$2b$10$jpTafo2o4dI983KcNr50POAmYjBCswZyTyFFXa9eL6rW3sCXy4vZe', '陈晓',   'FAMILY', '13800000005', 'DEMO-0005', 1),
 (6, 'admin',       '$2b$10$zdgmv4EVM9dxV4DLOWG0kOOJN2CAdizqJrgT.NeC62k1eDkvpkXA6', '管理员', 'ADMIN',  '13800000006', 'DEMO-0006', 1),
-(7, 'disabled_demo', '$2b$10$zdgmv4EVM9dxV4DLOWG0kOOJN2CAdizqJrgT.NeC62k1eDkvpkXA6', '已停用演示账号', 'FAMILY', '13800000007', 'DEMO-0007', 0);
+(7, 'disabled_demo', '$2a$10$YvoK3EtdaNFRnovRI78g5uJ/MCkdbqSMtvJjIQlKywszueiT2OQY.', '已停用演示账号', 'FAMILY', '13800000007', 'DEMO-0007', 0);
 
 -- ------------------------------------------------------------
 -- 2. 家庭绑定（陈晓只绑定王建国；与赵秀兰的绑定已解除）
@@ -76,10 +77,14 @@ INSERT INTO health_record
 (7,  3, 3,   6.20, '2026-12-22 07:30:00', 'ELDER',  3, 0),
 (8,  3, 3,   7.60, '2026-12-23 07:30:00', 'FAMILY', 5, 1),
 (9,  3, 2,  82.00, '2026-12-23 08:00:00', 'ELDER',  3, 0),
-(10, 3, 4,  76.00, '2026-12-24 09:00:00', 'DEVICE', 3, 0),
+(10, 3, 4,  76.00, '2026-12-24 09:00:00', 'DEVICE', 3, NULL),
 (11, 4, 1, 138.00, '2026-12-22 08:30:00', 'ELDER',  4, 0),
 (12, 4, 1, 150.00, '2026-12-23 08:30:00', 'DOCTOR', 2, 1),
-(13, 4, 3,   5.80, '2026-12-24 07:30:00', 'DOCTOR', 2, 0);
+(13, 4, 3,   5.80, '2026-12-24 07:30:00', 'DOCTOR', 2, NULL);
+
+-- 两项血压属于同次自测，只有收缩压配置了阈值。
+UPDATE health_record SET batch_id = '00000000-0000-4000-8000-000000000001' WHERE record_id IN (4, 9);
+UPDATE health_record SET is_abnormal = NULL WHERE record_id = 9;
 
 -- ------------------------------------------------------------
 -- 8. 预警记录（与上面 is_abnormal=1 的记录一一对应）
@@ -92,29 +97,29 @@ INSERT INTO alert_record
 (4, 12, 4, 1, 150.00, 'ABOVE_UPPER', 'PENDING', NULL, NULL);
 
 -- ------------------------------------------------------------
--- 9. 沟通消息（文字、图片、语音各一条以上）
+-- 9. 沟通消息（媒体项仅为类型样例，随库不提供附件文件）
 -- ------------------------------------------------------------
 INSERT INTO chat_message
-(message_id, sender_id, receiver_id, content_type, content, attachment_url, is_read) VALUES
-(1, 3, 1, 'TEXT',  '张医生，我这两天血压有点高。', NULL, 1),
-(2, 1, 3, 'TEXT',  '我看到了，先按时测量，注意休息。', NULL, 1),
-(3, 5, 1, 'IMAGE', NULL, '/api/files/chat/20261224_001.png', 1),
-(4, 1, 5, 'VOICE', NULL, '/api/files/chat/20261225_001.mp3', 0),
-(5, 4, 2, 'TEXT',  '李医生，今天的测量结果已经上传。', NULL, 0);
+(message_id, elder_user_id, sender_id, receiver_id, content_type, content, attachment_url, is_read) VALUES
+(1, 3, 3, 1, 'TEXT',  '张医生，我这两天血压有点高。', NULL, 1),
+(2, 3, 1, 3, 'TEXT',  '我看到了，先按时测量，注意休息。', NULL, 1),
+(3, 3, 5, 1, 'IMAGE', NULL, NULL, 1),
+(4, 3, 1, 5, 'VOICE', NULL, NULL, 0),
+(5, 4, 4, 2, 'TEXT',  '李医生，今天的测量结果已经上传。', NULL, 0);
 
 -- ------------------------------------------------------------
 -- 10. 健康建议报告（一份已发送给家属，一份草稿）
 -- ------------------------------------------------------------
 INSERT INTO health_report
-(report_id, elder_user_id, doctor_user_id, period_start, period_end, summary, suggestion, receiver_id, status, sent_at) VALUES
+(report_id, elder_user_id, doctor_user_id, period_start, period_end, summary, suggestion, receiver_id, status, created_at, sent_at) VALUES
 (1, 3, 1, '2026-12-20', '2026-12-25',
  '本时段收缩压共 6 条记录，均值 126.83 mmHg，最高 141 mmHg，最低 85 mmHg，预警 2 次。',
  '建议保持低盐饮食，按医嘱服药，每天固定时间测量血压，出现头晕及时联系家庭医生。',
- 5, 'SENT', '2026-12-26 09:00:00'),
+ 5, 'SENT', '2026-12-26 08:50:00', '2026-12-26 09:00:00'),
 (2, 4, 2, '2026-12-22', '2026-12-24',
  '本时段收缩压共 2 条记录，均值 144.00 mmHg，预警 1 次。',
  '草稿，待医生确认后发送。',
- 4, 'DRAFT', NULL);
+ NULL, 'DRAFT', '2026-12-25 09:00:00', NULL);
 
 -- ------------------------------------------------------------
 -- 11. 公告
@@ -131,3 +136,5 @@ INSERT INTO notification (notification_id, user_id, title, content, biz_type, bi
 (2, 5, '健康建议报告已送达', '张伟医生发来王建国的健康建议报告。', 'REPORT', 1, 0),
 (3, 3, '新公告', '冬季血压管理小知识已发布。', 'ANNOUNCEMENT', 1, 1),
 (4, 2, '新的异常预警', '赵秀兰 2026-12-23 收缩压 150 mmHg，超出上限。', 'ALERT', 4, 0);
+
+COMMIT;
