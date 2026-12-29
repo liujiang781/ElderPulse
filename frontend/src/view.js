@@ -22,7 +22,7 @@ export const layout=`
 </filter></defs></svg>
 <template v-if="finish==='classic'"><div class="scene" v-html="scene"></div></template>
 <div v-else-if="admin||doctor||finish==='butter'" :key="appearance" class="bits" v-bits="[appearance,theme[1],theme[2],theme[finish==='butter'?4:3],theme[11],theme[9]?theme[10]:''].join('|')" aria-hidden="true"><canvas></canvas></div>
-<div v-else-if="finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
+<div v-else-if="user&&finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
 <header><div class="brand"><ico n="logo"/>颐脉 <b>ElderPulse</b></div>
 <div class="row">
 
@@ -31,12 +31,20 @@ export const layout=`
 <button class="tool" @click="open('notes')" aria-label="站内通知"><ico n="bell"/>{{notices.length||''}}</button>
 <button class="identity" @click="open('switch')"><i>{{user.displayName[0]}}</i>{{user.displayName}}{{user.displayName===roles[user.role]?'':' · '+roles[user.role]}} ⌄</button>
 </template></div></header>
-<section class="login glass" v-if="!user">
-<h1>欢迎回来</h1><p>颐脉社区健康监测平台</p>
-<form @submit.prevent="login"><label>账号<input v-model.trim="auth.username" autocomplete="username" required></label>
-<label>密码<input type="password" v-model="auth.password" autocomplete="current-password" required></label>
-<button class="primary" :disabled="busy">登录</button></form><p class="warn">{{error}}</p>
-<button @click="demo('3')">使用虚构数据体验 →</button></section>
+<div class="welcome" v-if="!user">
+<svg viewBox="0 0 1440 540" preserveAspectRatio="none" class="pulseArt" aria-hidden="true">
+<defs><linearGradient id="pulseLight"><stop stop-color="var(--hill)"/><stop offset=".38" stop-color="var(--accent)"/><stop offset=".74" stop-color="var(--sky)"/><stop offset="1" stop-color="white"/></linearGradient></defs>
+<g fill="none" stroke="url(#pulseLight)">
+<path v-for="i in 36" :key="i" :opacity=".09+i*.006" :d="'M-5 '+(220+i*4)+' C190 '+(410-i*6)+' 265 '+(126+i*8)+' 440 '+(265+i*2)+' S700 '+(370-i*7)+' 825 '+(202+i*3)+' S1200 430 1450 '+(164+i*6)"/>
+<path d="M0 304 C120 316 146 272 250 272 H310 Q330 272 342 250 T376 272 H401 L424 319 461 134 501 373 532 257 546 272 H570 C620 272 613 211 670 238 S770 292 850 255 S1180 190 1440 312" stroke-width="3" stroke-linejoin="round"/>
+</g></svg>
+<div class="welcomeTitle"><h1>颐脉</h1><p>社区智慧养老健康监测平台</p></div>
+<section class="login glass">
+<h2>账号登录</h2>
+<form @submit.prevent="login"><label>账号<input v-model.trim="auth.username" autocomplete="username" placeholder="请输入账号" required></label>
+<label>密码<span class="passField"><input :type="showPassword?'text':'password'" v-model="auth.password" autocomplete="current-password" placeholder="请输入密码" required><button type="button" :aria-pressed="showPassword" @click="showPassword=!showPassword">{{showPassword?'隐藏':'显示'}}</button></span></label>
+<button class="primary" :disabled="busy">{{busy?'登录中…':'登录'}}</button><p v-if="error" role="alert" class="warn">{{error}}</p></form>
+<button class="tryDemo" :disabled="busy" @click="demo('3')">使用虚构数据体验 →</button></section></div>
 <main v-else>
 <aside class="glass">
 <div class="navTitle">{{live?'已连接后端':'本地演示'}}　·　{{roles[user.role]}}</div>
@@ -49,7 +57,7 @@ export const layout=`
 <h1>{{page==='home'&&!admin&&!doctor?(user.role==='FAMILY'? (elder?.displayName||'家人')+'的健康近况':'你好，'+user.displayName):title}}</h1></div>
 <div class="row">
 <select v-if="(elders.length>1||doctor||admin)&&user.role!=='ELDER'&&(!admin||page==='relations')" v-model="eid" @change="go(page)" aria-label="选择老人"><option v-for="e in elders" :value="e.elderId">{{e.displayName}} · 老人</option></select>
-<button v-if="live" @click="load">刷新</button>
+<button v-if="live&&page!=='chat'" @click="load">刷新</button>
 <button class="primary" v-if="elder&&!admin&&['home','records','stats'].includes(page)" @click="add"><ico n="plus"/>记录测量</button>
 <button class="primary" v-if="admin&&page==='notices'" @click="open('notice')">发布公告</button>
 </div></div>
@@ -96,15 +104,15 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div class="between"><h2>{{elder?.displayName}} · 人员关系</h2><button :disabled="!elder" @click="open('bind')">绑定家属 / 分配医生</button></div><div class="entry" v-for="b in bindings">{{roles[b.type]}}　{{name(b.userId)}}<button @click="update('unbind',b)">解除关系</button></div><p v-if="!bindings.length">暂无关联</p></section>
 <section class="glass pad" v-else-if="page==='chat'">
 <div class="row"><h2>私信</h2>
-<form v-if="live" class="row" @submit.prevent="peer=form.peer;contact()"><input required pattern="[0-9]+" v-model="form.peer" placeholder="对方账号 ID"><button>打开对话</button></form>
+<form v-if="live" class="row" @submit.prevent="if(peer!==form.peer){peer=form.peer;contact()}else refreshInbox('READY')"><input required pattern="[0-9]+" v-model="form.peer" placeholder="对方账号 ID"><button>打开对话</button></form>
 <select v-else v-model="peer" @change="contact"><option v-for="p in contacts" :value="p.userId">{{p.displayName}} · {{roles[p.role]}}</option></select>
-<button v-if="live&&peer" @click="contact">刷新对话</button></div>
+<button v-if="live&&peer" @click="refreshInbox('READY')">刷新对话</button><small v-if="live">{{online?'实时接收中':'连接中 · 每 15 秒刷新'}}　{{peer?'当前对话 · '+name(peer):''}}</small></div>
 <div ref="log" class="log"><p v-if="!peer">请选择有联系权限的对象</p><p v-else-if="!messages.length">暂无消息</p>
-<div v-for="m in messages" :class="{mine:m.senderId===uid}"><small>{{name(m.senderId)}}　{{dateText(m.createdAt)}}</small>
-<p v-if="m.type==='TEXT'">{{m.text}}</p><button v-else-if="!m.url&&!files[m.attachmentId]" @click="attachment(m)">加载{{m.type==='VOICE'?'语音':'图片'}}</button>
+<div v-for="m in messages" :key="m.messageId||m.id" :class="{mine:m.senderId===uid}"><small>{{name(m.senderId)}}　{{dateText(m.createdAt)}}</small>
+<p v-if="m.type==='TEXT'">{{m.text}}</p><small v-else-if="!m.url&&!m.attachmentId">{{m.type==='VOICE'?'语音':'图片'}}附件不可用</small><button v-else-if="!m.url&&!files[m.attachmentId]" @click="attachment(m)">加载{{m.type==='VOICE'?'语音':'图片'}}</button>
 <img v-else-if="m.type==='IMAGE'" :src="m.url||files[m.attachmentId]" alt="聊天图片"><audio v-else controls :src="m.url||files[m.attachmentId]"></audio></div></div>
-<form class="row" v-if="peer" @submit.prevent="send()"><input v-model="draft" maxlength="1000" placeholder="输入消息" style="flex:1"><input hidden type="file" ref="image" accept="image/png,image/jpeg" @change="if($event.target.files.length)send('IMAGE',$event.target.files[0]);$event.target.value=''"><button type="button" @click="$refs.image.click()">图片</button>
-<button type="button" @click="voice">{{recording?'停止并发送':'录制语音'}}</button><button class="primary" :disabled="!draft.trim()||busy">发送</button></form>
+<form class="row" v-if="peer" @submit.prevent="send()"><input v-model="draft" maxlength="1000" placeholder="输入消息" style="flex:1"><input hidden type="file" ref="image" accept="image/png,image/jpeg" @change="if($event.target.files.length)send('IMAGE',$event.target.files[0]);$event.target.value=''"><button type="button" :disabled="busy||recording" @click="$refs.image.click()">图片</button>
+<button type="button" :disabled="busy" @click="voice">{{recording?'停止并发送':'录制语音'}}</button><button v-if="recording" type="button" @click="stop">取消录音</button><button class="primary" :disabled="!draft.trim()||busy||recording">发送</button></form>
 </section>
 </article></main>
 <div v-if="panel" :class="panel==='theme'?'floating':'shade'" @click.self="close">
@@ -124,7 +132,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>
 <template v-if="!live"><small>切换演示身份 · 仅使用虚构数据</small><button class="entry" v-for="p in db.users.filter(x=>x.enabled)" @click="demo(p.userId)">{{p.displayName}}<small>{{roles[p.role]}}</small></button></template>
 <button v-if="!live" @click="resetDemo">重置演示数据</button> <button @click="exit()">{{live?'退出':'进入正式登录'}}</button></template>
-<template v-if="panel==='notes'"><p v-if="!notices.length">暂无站内通知</p><p v-for="n in notices">{{n.title}}　{{dateText(n.createdAt)}}</p></template>
+<template v-if="panel==='notes'"><small v-if="live">{{online?'实时接收中':'正在重连 · 每 15 秒刷新'}}</small><p v-if="!notices.length">暂无站内通知</p><p v-for="n in notices">{{n.title}}　{{dateText(n.createdAt)}}</p></template>
 <template v-if="panel==='article'"><h2>{{form.title}}</h2><small>{{dateText(form.createdAt)}}</small><p>{{form.content}}</p><div class="row" v-if="admin"><button @click="panel='notice'">编辑</button><button @click="update('remove',db.notices.find(n=>n.noticeId===form.noticeId))">撤下</button></div></template>
 <form class="stack" v-if="['record','profile','limit','report','user','bind','notice'].includes(panel)" @submit.prevent="panel==='record'?save():update(({profile:'archive',limit:'limit',report:'report',user:'user',bind:'bind',notice:'notice'})[panel])">
 <template v-if="panel==='record'||panel==='limit'">

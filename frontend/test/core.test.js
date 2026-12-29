@@ -59,3 +59,29 @@ test('会话历史、发信、上传及下载均指定当前老人',async()=>{
  assert.equal(calls[3][0],'/api/attachments/9?conversationId=5&elderId=3')
  assert.throws(()=>api.historyPath('5',''),/编号/)
 })
+
+test('实时通知使用首帧认证，退出后忽略旧连接',async t=>{
+ const original=globalThis.WebSocket
+ const sockets=[]
+ globalThis.location=new URL('https://example.test/')
+ globalThis.WebSocket=class{
+   constructor(url){this.url=url.href;sockets.push(this)}
+   send(value){this.sent=value}
+   close(){this.closed=true;this.onclose()}
+ }
+ const api=client(undefined,async()=>Response.json({code:0,data:{accessToken:'test-token',expiresIn:600}}))
+ t.after(()=>{api.clear();globalThis.WebSocket=original;delete globalThis.location})
+ await api.login('demo','demo')
+ const events=[],status=[]
+ api.listen(x=>events.push(x),x=>status.push(x))
+ const [ws]=sockets
+ assert.equal(ws.url,'wss://example.test/ws/notifications')
+ ws.onopen()
+ assert.equal(ws.sent,'test-token')
+ for(const data of ['READY','MESSAGE','ALERT','REPORT','other'])ws.onmessage({data})
+ api.clear()
+ ws.onmessage({data:'MESSAGE'})
+ assert.equal(ws.closed,true)
+ assert.deepEqual(events,['READY','MESSAGE','ALERT','REPORT'])
+ assert.deepEqual(status,[true])
+})

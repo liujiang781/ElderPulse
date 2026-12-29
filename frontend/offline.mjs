@@ -3,7 +3,7 @@ import {createServer,request} from 'node:http'
 import {readFile} from 'node:fs/promises'
 const types={js:'text/javascript',html:'text/html',css:'text/css',ttf:'font/ttf',woff2:'font/woff2'}
 export function server(target='http://127.0.0.1:8080'){
- return createServer(async(req,res)=>{
+ const app=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
   const host=req.headers.host
   if(!/^(localhost|127\.0\.0\.1):\d+$/.test(host)||req.headers.origin&&req.headers.origin!=='http://'+host)
@@ -31,5 +31,33 @@ export function server(target='http://127.0.0.1:8080'){
    res.writeHead(200,{'Content-Type':types[path.split('.').pop()]}).end(data)
   }catch{res.writeHead(404).end()}
  })
+ app.on('upgrade',(req,socket,head)=>{
+   const h=req.headers
+   if(!/^(localhost|127\.0\.0\.1):\d+$/.test(h.host)||h.origin!=='http://'+h.host||
+      req.url!=='/ws/notifications'||req.method!=='GET'||h.upgrade?.toLowerCase()!=='websocket'||
+      !h['sec-websocket-key']||h['sec-websocket-version']!=='13')return socket.destroy()
+   const upstream=request(new URL('/ws/notifications',target),{headers:{
+     Origin:h.origin,Connection:'Upgrade',Upgrade:'websocket',
+     'Sec-WebSocket-Key':h['sec-websocket-key'],'Sec-WebSocket-Version':'13'
+   }})
+   socket.on('error',()=>socket.destroy())
+   socket.on('close',()=>upstream.destroy())
+   upstream.on('error',()=>socket.destroy())
+   upstream.on('response',r=>{r.resume();socket.destroy()})
+   upstream.setTimeout(8000,()=>upstream.destroy())
+   upstream.on('upgrade',(res,remote,extra)=>{
+     remote.setTimeout(0)
+     if(socket.destroyed)return remote.destroy()
+     remote.on('error',()=>remote.destroy())
+     remote.on('close',()=>socket.destroy())
+     socket.on('close',()=>remote.destroy())
+     socket.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: '+res.headers['sec-websocket-accept']+'\r\n\r\n')
+     if(extra.length)socket.write(extra)
+     if(head.length)remote.write(head)
+     socket.pipe(remote).pipe(socket)
+   })
+   upstream.end()
+ })
+ return app
 }
 if(import.meta.main)server().listen(5173,'127.0.0.1',()=>console.log('http://127.0.0.1:5173'))

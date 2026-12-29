@@ -5,7 +5,37 @@ const id=x=>{
 const query=params=>'?'+new URLSearchParams(params)
 export function client(expired=()=>{},send=fetch){
  let token='',until=0,generation=0
- function clear(){token='';until=0;generation++}
+ let disconnect=()=>{}
+ function listen(onEvent,onStatus){
+   disconnect()
+   const epoch=generation
+   let socket,retry,deadline,stopped=false,delay=1000
+   const current=()=>!stopped&&generation===epoch
+   function connect(){
+     if(!current())return
+     if(!token||Date.now()>=until){clear();expired();return}
+     const url=new URL('/ws/notifications',location.href)
+     url.protocol=location.protocol==='https:'?'wss:':'ws:'
+     const ws=socket=new WebSocket(url)
+     deadline=setTimeout(()=>ws.close(),10000)
+     ws.onopen=()=>{if(current())ws.send(token)}
+     ws.onmessage=({data})=>{
+       if(!current())return
+       if(data==='READY'){clearTimeout(deadline);delay=1000;onStatus(true)}
+       if(['READY','MESSAGE','REPORT','ALERT'].includes(data))onEvent(data)
+     }
+     ws.onclose=()=>{
+       clearTimeout(deadline)
+       if(!current())return
+       onStatus(false)
+       retry=setTimeout(connect,delay)
+       delay=Math.min(30000,delay*2)
+     }
+   }
+   disconnect=()=>{stopped=true;clearTimeout(deadline);clearTimeout(retry);socket?.close()}
+   connect()
+ }
+ function clear(){disconnect();token='';until=0;generation++}
  async function request(path,method='GET',body,open=false){
    const epoch=generation,headers={Accept:'application/json'}
    if(!open){
@@ -27,7 +57,7 @@ export function client(expired=()=>{},send=fetch){
  }
  const elder=x=>'/elders/'+id(x)
  return {
-  clear,request,
+  clear,request,listen,
   demo:()=>request('/demo/records','GET',undefined,true),
   async login(username,password){
     clear()
