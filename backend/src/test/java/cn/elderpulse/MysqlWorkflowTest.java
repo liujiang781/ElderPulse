@@ -50,6 +50,30 @@ class MysqlWorkflowTest {
         return "Bearer "+json.readTree(response.getContentAsByteArray()).at("/data/accessToken").asText();
     }
 
+    @Test void elderAndBoundFamilyCanReadArchiveAndTrendsButCannotEditArchive() throws Exception {
+        String elder = login("elder_wang"), family = login("family_chen");
+        String stats = "/stats?metric=SYS_BP&start=2026-12-20&end=2026-12-26";
+        for (String auth : new String[]{elder, family}) {
+            mvc.perform(get("/api/elders/3/archive").header("Authorization", auth)).andExpect(status().isOk());
+            mvc.perform(get("/api/elders/3" + stats).header("Authorization", auth))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.count").value(6))
+                    .andExpect(jsonPath("$.data.average").value(126.83))
+                    .andExpect(jsonPath("$.data.abnormalCount").value(2));
+            mvc.perform(get("/api/elders/4" + stats).header("Authorization", auth))
+                    .andExpect(status().isForbidden());
+            mvc.perform(put("/api/elders/3/archive").header("Authorization", auth)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        }
+
+        // 解绑不要求家属重新登录。同一令牌应立即失去权限，老人本人的访问不受影响。
+        mvc.perform(delete("/api/elders/3/relations/F-1").header("Authorization", login("admin")))
+                .andExpect(status().isOk());
+        for (String path : new String[]{"/api/elders/3/archive", "/api/elders/3" + stats}) {
+            mvc.perform(get(path).header("Authorization", family)).andExpect(status().isForbidden());
+            mvc.perform(get(path).header("Authorization", elder)).andExpect(status().isOk());
+        }
+    }
+
     @Test void loginAndRoles() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"disabled_demo\",\"password\":\"ElderPulse@2026\"}"))
