@@ -98,6 +98,38 @@ class FoundationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void traceIsGeneratedForErrorsAndClearedBetweenRequests() throws Exception {
+        var first = mvc.perform(get("/api/auth/me").header("X-Trace-Id", "untrusted"))
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getHeader("X-Trace-Id");
+        assertNotNull(java.util.UUID.fromString(first));
+        var second = mvc.perform(get("/api/demo/records")).andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("X-Trace-Id");
+        assertNotNull(second);
+        assertNotEquals(first, second);
+        assertNull(org.slf4j.MDC.get("traceId"));
+    }
+
+    @Test void multipleTabsAndRevocation() throws Exception {
+        var one = mock(WebSocketSession.class);
+        var two = mock(WebSocketSession.class);
+        String token = StpUtil.createLoginSession(42L);
+        for (var session : java.util.List.of(one, two)) {
+            socket.afterConnectionEstablished(session);
+            socket.handleMessage(session, new TextMessage(token));
+        }
+        socket.push(42, NotificationSocket.Event.ALERT);
+        verify(one).sendMessage(new TextMessage("ALERT"));
+        verify(two).sendMessage(new TextMessage("ALERT"));
+        socket.afterConnectionClosed(one, CloseStatus.NORMAL);
+        socket.push(42, NotificationSocket.Event.MESSAGE);
+        verify(one, never()).sendMessage(new TextMessage("MESSAGE"));
+        verify(two).sendMessage(new TextMessage("MESSAGE"));
+        StpUtil.logoutByTokenValue(token);
+        socket.push(42, NotificationSocket.Event.REPORT);
+        verify(two).close(CloseStatus.POLICY_VIOLATION);
+        verify(two, never()).sendMessage(new TextMessage("REPORT"));
+    }
+
     @Test void notificationOnlyReachesMatchingSession() throws Exception {
         var client = mock(WebSocketSession.class);
         String token = StpUtil.createLoginSession(22L);

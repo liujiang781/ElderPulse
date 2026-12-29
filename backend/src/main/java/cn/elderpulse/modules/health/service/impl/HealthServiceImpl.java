@@ -5,7 +5,8 @@ import cn.elderpulse.common.PageQuery;
 import cn.elderpulse.common.PageResult;
 import cn.elderpulse.modules.chat.service.Inbox;
 import cn.elderpulse.modules.health.domain.HealthRules;
-import cn.elderpulse.modules.health.domain.HealthRules.*;
+import cn.elderpulse.modules.health.domain.HealthRules.Alert;
+import cn.elderpulse.modules.health.domain.HealthRules.Match;
 import java.util.Set;
 
 import cn.elderpulse.modules.health.model.request.ArchiveRequest;
