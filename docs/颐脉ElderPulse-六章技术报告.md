@@ -1,0 +1,1039 @@
+**颐脉 ElderPulse**
+
+**基于多源数据融合的社区智慧养老健康监测平台**
+
+**《软件系统开发实践》技术报告**
+
+河北工业大学 · 软件工程
+
+班级　　　　　　　　
+
+组长及学号　　　　　　
+
+成员及学号　　　　　　
+
+指导教师　　　　　　　
+
+2026 年 12 月
+
+**目录**
+
+- [第一章 项目开发计划书](#第一章-项目开发计划书)
+  - [1 概述](#1-概述)
+  - [2 可行性分析](#2-可行性分析)
+  - [3 方案选择](#3-方案选择)
+  - [4 进度计划](#4-进度计划)
+  - [5 人员组织](#5-人员组织)
+- [第二章 需求规格说明书](#第二章-需求规格说明书)
+  - [1．系统功能需求](#1系统功能需求)
+  - [2．系统性能需求](#2系统性能需求)
+  - [3．系统界面与接口需求](#3系统界面与接口需求)
+  - [4．目标系统假设与约束条件](#4目标系统假设与约束条件)
+  - [5．AI使用说明（需求阶段）](#5ai使用说明需求阶段)
+- [第三章 设计规格说明书](#第三章-设计规格说明书)
+  - [命名及术语](#命名及术语)
+  - [逻辑结构（目标设计）](#逻辑结构目标设计)
+  - [部署图（课程演示目标）](#部署图课程演示目标)
+  - [架构决策记录](#架构决策记录)
+  - [建模说明](#建模说明)
+  - [设计类和协作](#设计类和协作)
+  - [预警状态](#预警状态)
+  - [报告发送与一致性](#报告发送与一致性)
+  - [本期实现决定](#本期实现决定)
+  - [数据和 SQL 交接](#数据和-sql-交接)
+  - [数据结构设计](#数据结构设计)
+  - [物理表字段清单](#物理表字段清单)
+- [第四章 系统实现及部署报告](#第四章-系统实现及部署报告)
+  - [当前实现与运行记录](#当前实现与运行记录)
+  - [核心规则与界面](#核心规则与界面)
+  - [本地部署与数据复现](#本地部署与数据复现)
+  - [仓库、质量和 AI 使用](#仓库质量和-ai-使用)
+- [第五章 系统测试报告](#第五章-系统测试报告)
+  - [1. 策略与复现](#1-策略与复现)
+  - [2. 功能测试记录](#2-功能测试记录)
+  - [3. 健康指标预警基本路径](#3-健康指标预警基本路径)
+  - [4. 性能和安全基础测试](#4-性能和安全基础测试)
+  - [5. 缺陷、复测和结论](#5-缺陷复测和结论)
+- [第六章 项目总结与团队协作报告](#第六章-项目总结与团队协作报告)
+  - [成果与目标完成情况](#成果与目标完成情况)
+  - [阶段协作](#阶段协作)
+  - [回顾与 AI 使用](#回顾与-ai-使用)
+  - [参考材料](#参考材料)
+
+# 第一章 项目开发计划书
+
+河北工业大学《软件系统开发实践》 · 第十题 · 基于多源数据融合的社区智慧养老健康监测平台
+
+## 1 概述
+
+### 1.1 项目目的与目标
+
+同一位老人的测量结果可能散落在本人记录、家属消息与医生档案里。医生需要知道谁在何时测量了什么，也需要区分多次上报和多次测量。平台按老人和测量时间汇集记录，支持负责医生核对异常、联系家庭并向指定接收人发送建议。系统定位为教学原型，使用虚构信息，不用于诊断。
+
+| 目标 | 验收办法 | 对应需求 |
+|----|----|----|
+| 四类身份按职责操作 | 两位医生分别负责不同老人，验证四类身份登录、越权拒绝和解除绑定后权限回收。已发布公告可读，撤下后不再可见 | F01–F03 |
+| 三方数据来源可追溯 | 同一老人由本人、家属、医生各录一条，时间轴有三条且保留来源、测量时间、录入人。重复上报有提示 | F04–F05 |
+| 标记异常并展示趋势 | 用包含上下限及两侧数值的固定样本验证预警；选定时段的均值、条数和异常数与手算一致 | F06–F07 |
+| 完成医生到家庭的反馈 | 演示一轮双向沟通和一份医生确认后的报告。指定用户收到，另一家庭无法读取消息、附件或报告 | F08–F09 |
+| 可交付、可复现 | 在另一干净目录完成一次初始化、启动和业务演示，九项功能都有测试记录，三项模块各有一张控制流图和对应记录表 | 全部 |
+
+### 1.2 功能范围及过程规划
+
+![图1-1 功能结构](figures/颐脉ElderPulse-六章技术报告/fig-1-1.png)
+
+图1-1 功能结构
+
+采用增量开发。第一天按角色走查原型，评审对象权限和接口样例。第二天交付从录入到趋势分析的第一版。第三天接入报告、沟通和附件，冻结功能，交叉测试。第四天修复、复测和交付。每天最后 20 分钟核对任务表、登记缺陷和次日依赖。穿戴设备本期仅预留来源，实际硬件、诊断模型和公网运营不纳入验收。
+
+## 2 可行性分析
+
+### 2.1 社会与环境
+
+老人需要少步骤、文字清晰的录入方式；家属需要清楚当前代录对象。页面显示当前老人、数据来源和测量时间，异常同时用文字标注。拟通过纸面或页面走查检查误选老人和误发报告的风险。健康资料、录音和图片涉及个人隐私，演示只用虚构记录和自制素材。终端可能共用，退出后清除会话及敏感页面状态。网络中断须提示提交结果待核对，不自动重复写入。真实社区部署前另行评估授权、保存期限、运维和合规条件。
+
+### 2.2 经济与资源
+
+按 32 学时排为四天、每天两个半天，三人共 96 人学时。按现有电脑、开发工具、仓库及本地 MySQL 可用估计，新增云服务、设备及许可采购预算为 0 元；不含已有硬件、网络、电费和人力折算。主要投入为三人时间。一次录入可同时供趋势、异常和报告复用，预期减少重复整理工作，实际节省量须通过使用测试验证。
+
+| 用途                      | 计划人学时 |
+|---------------------------|-----------:|
+| D1 需求、架构、接口及骨架 |         24 |
+| D2 核心开发与联调         |         24 |
+| D3 集成及模块测试         |         24 |
+| D4 复测、文档、部署与交付 |         24 |
+
+### 2.3 技术
+
+采用 JDK 17、Maven、Spring Boot 3 和 Vue 3，计划接入 MyBatis-Plus、MySQL 8、Element Plus 与 ECharts。Git 管理变更，Mermaid 绘制流程和架构，UML 类模型可用 StarUML 维护。前端先接虚构样例，数据库结构由 B 统一维护。主要难点为关系鉴权、单位一致性、报告推送范围和浏览器录音支持。分别以跨账号用例、固定样本核对、收件人复查和提前试录验证。
+
+## 3 方案选择
+
+| 维度 | 方案一：前后端分离的单体服务（采用） | 方案二：Spring MVC + Thymeleaf 服务端渲染 |
+|----|----|----|
+| 功能与交互 | REST 提供统一数据，Vue 复用表单与图表，适合局部刷新会话和时段统计 | 同样可覆盖九项需求，表单提交简单，动态图表与聊天仍需脚本 |
+| 架构和平台 | 浏览器、Vite、Java 服务、MySQL；前后端可按样例并行 | Java 服务同时生成页面，仅需一个 Web 部署点，模板与控制器改动需协调 |
+| 分析设计及工具 | 用例、类图、E-R 图和接口样例，Mermaid、StarUML、Git | 同样建模，另需明确模板变量和表单绑定 |
+| 系统检验 | JUnit、MockMvc、接口回归及跨域联调，页面走查 | JUnit、模板渲染、表单校验与浏览器回归 |
+| 约束与成本 | 需限制允许来源，处理接口变更；三人可按技术职责同步开发 | 同源部署方便，页面更新依赖 Java 工程，协作冲突风险较高 |
+| 社会与隐私 | 两种方案均需后端按对象鉴权、适老化显示、文件访问控制和虚构数据 | 同左，还需避免模板输出无权查看的隐藏字段 |
+
+选择方案一。四天内 B、C 可独立开展数据建模与页面工作，A 用稳定的接口样例降低等待时间。采用站内消息和短轮询控制部署复杂度。
+
+## 4 进度计划
+
+以下按相对日安排。每格 4 学时，包含评审与交接。优先保留跨角色联调、测试和报告时间。
+
+| 甘特图                  | D1上 | D1下 | D2上 | D2下 | D3上 | D3下 | D4上 | D4下 |
+|-------------------------|------|------|------|------|------|------|------|------|
+| T1 需求及范围           | ■    |      |      |      |      |      |      |      |
+| T2 设计与骨架           |      | ■    |      |      |      |      |      |      |
+| T3 授权、录入、图表原型 |      |      | ■    |      |      |      |      |      |
+| T4 预警、统计与公告     |      |      |      | ■    |      |      |      |      |
+| T5 报告、沟通和集成     |      |      |      |      | ■    |      |      |      |
+| T6 模块测试、缺陷记录   |      |      |      |      |      | ■    |      |      |
+| T7 复测、部署验证       |      |      |      |      |      |      | ■    |      |
+| T8 打包、交付           |      |      |      |      |      |      |      | ■    |
+| 文档与审查              | ■    | ■    | ■    | ■    | ■    | ■    | ■    | ■    |
+
+### 活动网络图
+
+![图1-2 活动网络图](figures/颐脉ElderPulse-六章技术报告/fig-1-2.png)
+
+图1-2 活动网络图
+
+按半天一个节点、每节点 4 学时估算，关键路径之一为需求评审 → 设计与接口约定 → 授权与录入接口 → 预警统计与页面联调 → 报告与沟通集成 → 现场测试 → 复测部署 → 打包交付，共 32 学时。A 集中承担后端开发，优先交付登录和录入接口。B 提前交付统计 SQL 与预期结果，C 使用样例并行开发。若联调延迟，先取消可选扩展，保留回归和验收时间。
+
+## 5 人员组织
+
+按技术职责分工，具体交接节点见[分工与验收计划](三人四天分工与验收计划.md)的 T1–T8。
+
+| 工作 | 负责人 | 审查人 |
+|----|----|----|
+| 项目计划、架构、全部后端业务、API 文档、后端单测及集成 | A（组长） | B |
+| 部署、系统集成与提交包 | A | C |
+| 需求分析、UML、数据库设计、建表及统计 SQL、模拟数据脚本 | B | C 审需求和原型一致性，A 审数据库及设计 |
+| 测试计划、自动化接口测试、回归、测试报告和六章报告汇总 | B | A |
+| 全部前端页面、路由、接口调用、图表、聊天交互及页面联调 | C | A |
+| 页面截图、交互说明及前端验收记录 | C | B |
+
+三人各自提交实现说明、测试记录与贡献证据。B 合并完整报告，A 审核交付。实际进度见[任务跟踪表](任务跟踪表.md)。
+
+# 第二章 需求规格说明书
+
+## 1．系统功能需求
+
+### 1.1 用户需求描述
+
+本项目名为颐脉 ElderPulse。系统面向社区居家养老场景。老人分散住在社区里，健康状态需要持续关注。传统做法靠定期体检和人工走访，覆盖面不够，反馈也不及时。所以本系统把多个来源的健康数据合到一起，支持动态监测、异常预警和多方协同。 使用场景来自课程题目与小组设计假设，实际调研记录待小组补充。
+
+系统有四类用户角色。ADMIN 是管理员，DOCTOR 是家庭医生，ELDER 是老人，FAMILY 是家属。四类角色用同一个登录入口进入系统。服务端通过会话令牌校验身份。开发基线采用 Sa-Token。接口统一加 /api 前缀。
+
+管理员维护老人、家属和医生的账号。管理员分配医生负责哪些老人，也绑定家属和老人。管理员还发布健康知识和通知公告。
+
+老人查看自己的健康档案，自己录入血压和血糖等数据。家属替已绑定的老人代录数据。医生补录和维护自己负责老人的数据。这三条渠道的数据都关联到同一个老人和同一份档案。本期按收缩压和舒张压分项人工录入。
+
+医生为老人设置指标上下限。系统在新数据提交时判断是否越界，并标出异常。医生按老人、指标和起止日期查看趋势。医生写健康建议报告并发送给指定的老人或家属。老人、家属和负责医生之间可以收发消息、查看历史记录。
+
+系统按对象控制数据权限。老人只能看本人的数据。家属只能看已绑定老人的数据。医生只能管理自己负责的老人。绑定或分配关系解除后，原有访问立即失效。 管理员的账号维护权限与健康数据读取权限分别授予。报告仅向指定老人或有效绑定家属发送。
+
+系统的技术选型已经确定。后端用 Spring Boot 3、JDK 17 和 MyBatis-Plus。前端用 Vue 3、Vite 和 Element Plus。数据库用 MySQL 8，库名为 elder_pulse。后端端口是 8080，前端端口是 5173。
+
+### 1.2 初始功能提取
+
+项目组按团队约定的 F01 至 F09 编号整理功能。三人共用这一套编号。每项功能都写清输入、处理和输出，并给出完成标准。功能需求点见表2-1。
+
+**表2-1　功能需求点列表**
+
+| **编号** | **功能名称** | **使用角色** | **输入** | **处理** | **输出** | **完成标准** |
+|:--:|----|:--:|----|----|----|----|
+| F01 | 登录、账号与角色 | 全部角色、ADMIN | 账号、密码、账号信息、操作指令 | 校验身份并建立会话；管理员新建、修改、查询和停用账号 | 令牌、角色主界面、账号列表与操作结果 | 四种身份分别登录，禁用账号无法登录 |
+| F02 | 医患分配、家庭绑定、数据权限 | ADMIN | 老人编号、医生编号、家属编号 | 建立或解除分配与绑定关系；后端按对象鉴权 | 关系列表、允许或拒绝访问 | 老人仅看本人，家属仅看已绑定老人，医生仅管理负责老人，解除关系后访问失效 |
+| F03 | 健康知识与公告 | ADMIN、全部角色 | 标题、正文、发布状态、浏览请求 | 管理员发布、编辑、撤下；普通用户读取已发布内容 | 公告列表、公告详情、发布结果 | 管理员可发布编辑撤下，普通用户可查看已发布内容 |
+| F04 | 健康档案 | DOCTOR、ELDER | 档案查询请求、病史与过敏史等修改内容 | 医生查看和维护负责老人的档案；非负责医生拦截 | 档案详情、更新后的档案 | 医生可查看维护负责老人档案，非负责医生不可查看或修改 |
+| F05 | 多源录入和维护 | ELDER、FAMILY、DOCTOR | 指标类型、指标值、单位、测量时间 | 老人自录、家属代录、医生补录及维护；统一单位；重复记录提示确认 | 录入结果、历史记录列表 | 三方数据统一单位，保留来源、录入人、测量时间，重复记录提示确认 |
+| F06 | 阈值及预警 | DOCTOR | 指标名称、下限、上限、新提交的数据 | 医生设置上下限；提交时比较并标识异常 | 阈值配置、警示标识、预警记录 | 验证上下限相等、刚越界、无配置和非法输入等情形 |
+| F07 | 趋势和分析 | DOCTOR | 老人编号、指标、起止日期 | 按时段查询并计算趋势、均值和异常次数 | 趋势图表、统计数值、无数据提示 | 用固定数据手算核对，无数据时给出提示 |
+| F08 | 健康建议报告 | DOCTOR、ELDER、FAMILY | 所选时段、报告摘要、建议内容、收件人 | 根据时段生成摘要；医生编辑并确认发送；站内送达 | 报告内容、站内通知 | 指定老人或家属能收到并查看，其他人不可读 |
+| F09 | 医患沟通 | ELDER、FAMILY、DOCTOR | 会话对象、文字、图片、语音 | 双方收发、保存历史、校验会话权限 | 消息记录、送达提示、附件 | 三方双向收发并查看历史，无关账号不能读取会话或附件 |
+
+F01 至 F09 统一按技术职责分工。A 负责全部后端业务、接口、集成与部署。B 负责需求分析、设计、数据库、样例数据和测试验收，并汇总技术报告。C 负责全部前端页面、接口联调和交互验收。
+
+### 1.3 功能需求描述
+
+**（1）用例模型**
+
+项目组用面向对象方法做用例分析。参与者为老人（ELDER）、家属（FAMILY）、家庭医生（DOCTOR）和管理员（ADMIN）。系统总体用例图见图2-1。
+
+![图2-1　系统总体用例图](figures/图2-1_系统总体用例图.png)
+
+图2-1　系统总体用例图
+
+四类角色共用 F01 登录入口。图 2-1 以登录成功作为业务用例的共同前置条件。老人可查看本人档案和趋势。有效绑定家属可查看获授权的档案和趋势。两类角色均可人工录入、与负责医生沟通、查看公告及发给自己的报告。医生使用健康档案维护、健康数据补录与维护、阈值设置、健康趋势分析、报告生成与发送等用例。管理员使用账号管理、医患分配与家庭绑定、公告管理用例。健康数据验收覆盖三个来源的人工录入。
+
+异常预警与多源健康数据录入与维护之间是扩展（extend）关系。数据提交后，系统判断是否越界，越界时才执行预警。
+
+**（2）核心用例描述**
+
+项目组对五个核心用例做了详细描述，见表2-4 至表2-8。
+
+**表2-4　用例UC-01”多源健康数据录入与维护”描述**
+
+| **项目** | **内容** |
+|:--:|----|
+| 用例编号 | UC-01 |
+| 用例名称 | 多源健康数据录入与维护（F05） |
+| 参与者 | 老人、家属、家庭医生 |
+| 简要说明 | 老人自录、家属代录、医生补录及维护血压和血糖等记录 |
+| 前置条件 | 用户已登录且会话有效；老人已建立健康档案；权限关系有效 |
+| 基本事件流 | （1）用户进入录入页面；（2）系统展示指标字典和单位；（3）用户填写指标值与测量时间，系统按会话确定来源及录入人；（4）用户提交；（5）系统校验格式和权限；（6）系统检查重复记录并提示确认；（7）系统保存记录并关联老人档案；（8）系统提示成功并展示最新数据。 |
+| 备选事件流 | （5a）格式非法或无权限：系统拒绝并提示；（6a）疑似重复：用户确认后保存，或取消；（7a）数据越界：系统生成预警，参见UC-02。 |
+| 后置条件 | 记录保存成功，来源、录入人和测量时间完整；异常数据带预警记录 |
+
+**表2-5　用例UC-02”阈值及预警”描述**
+
+| **项目** | **内容** |
+|:--:|----|
+| 用例编号 | UC-02 |
+| 用例名称 | 阈值及预警（F06） |
+| 参与者 | 家庭医生、系统 |
+| 简要说明 | 医生设置上下限，系统在数据提交时判断并标识异常 |
+| 前置条件 | 医生已登录且负责该老人；指标字典已存在 |
+| 基本事件流 | （1）医生进入阈值设置页面；（2）医生选择老人和指标；（3）医生填写下限和上限；（4）系统校验上下限关系；（5）系统保存配置；（6）新数据提交时，系统读取配置并比较；（7）数据越界时生成预警记录并给出警示标识。 |
+| 备选事件流 | （4a）下限大于上限或非法输入：系统提示重填；（6a）无个人阈值时使用可用的默认阈值；二者都缺失时标为未评估；（6b）等于边界或范围内：不生成预警。 |
+| 后置条件 | 阈值可查询；异常记录带警示标识，预警记录可查 |
+
+**表2-6　用例UC-03”健康档案维护”描述**
+
+| **项目** | **内容** |
+|:--:|----|
+| 用例编号 | UC-03 |
+| 用例名称 | 健康档案维护（F04） |
+| 参与者 | 家庭医生、老人 |
+| 简要说明 | 医生查看和维护负责老人的基本健康档案 |
+| 前置条件 | 医生已登录；医患分配关系有效 |
+| 基本事件流 | （1）医生选择负责的老人；（2）系统校验分配关系；（3）系统展示档案；（4）医生修改病史、过敏史等内容；（5）医生提交；（6）系统保存并提示成功。 |
+| 备选事件流 | （2a）非负责医生或关系已解除：系统拒绝并提示；（5a）必填项为空：系统提示补齐。 |
+| 后置条件 | 档案更新成功，老人可查看本人档案。已绑定家属的可见字段由评审确认 |
+
+**表2-7　用例UC-04”健康建议报告生成与推送”描述**
+
+| **项目** | **内容** |
+|:--:|----|
+| 用例编号 | UC-04 |
+| 用例名称 | 健康建议报告生成与推送（F08） |
+| 参与者 | 家庭医生、老人、家属 |
+| 简要说明 | 医生按时段生成摘要，编辑建议并发送，指定收件人站内收到 |
+| 前置条件 | 医生已登录且负责该老人；所选时段有健康数据 |
+| 基本事件流 | （1）医生选择老人、指标和起止日期；（2）系统查询数据并生成趋势与摘要；（3）医生填写建议内容；（4）医生指定收件人并确认发送；（5）系统保存报告；（6）系统生成站内通知；（7）收件人查看报告。 |
+| 备选事件流 | （2a）时段无效或时段内无数据：系统提示更换；（4a）收件人无权限：系统拒绝；（6a）发送失败：系统保留报告并提示重试。 |
+| 后置条件 | 报告已保存，指定收件人可读，其他人不可读 |
+
+**表2-8　用例UC-05”医患沟通”描述**
+
+| **项目** | **内容** |
+|:--:|----|
+| 用例编号 | UC-05 |
+| 用例名称 | 医患沟通（F09） |
+| 参与者 | 老人、家属、家庭医生 |
+| 简要说明 | 老人或家属与负责医生双向收发消息并查看历史 |
+| 前置条件 | 用户已登录；存在有效的沟通关系 |
+| 基本事件流 | （1）用户进入沟通界面；（2）系统展示会话列表；（3）用户选择会话；（4）用户输入文字、图片或语音；（5）用户发送；（6）系统校验会话权限并保存；（7）接收方读取消息或附件。 |
+| 备选事件流 | （4a）附件超过限制：系统提示压缩或重选；（6a）无关账号读取会话或附件：系统拒绝；（7a）接收方不在线：系统保留消息，上线后查看。 |
+| 后置条件 | 消息和附件保存成功，双方可查历史 |
+
+**（3）分析类模型**
+
+项目组在用例分析的基础上建立分析类模型。边界类负责用户与系统的交互。控制类负责业务逻辑。实体类负责业务数据。系统分析类图见图2-2。
+
+![图2-2　系统分析类图](figures/图2-2_分析类图.png)
+
+图2-2　系统分析类图
+
+分析类的主要成员和职责见表2-9。实体类与 elder_pulse 库中的表一一对应。
+
+**表2-9　分析类说明列表**
+
+| **类名** | **类型** | **主要成员与职责** |
+|:--:|:--:|----|
+| 登录与账号管理界面 | 边界类 | 成员：账号、密码、账号列表；职责：收集登录信息，供管理员维护账号 |
+| 健康数据录入界面 | 边界类 | 成员为指标值、测量时间和结果。提交测量时展示单位，并按权限展示历史与来源 |
+| 健康档案界面 | 边界类 | 成员：档案字段；职责：展示和维护基本健康档案 |
+| 统计分析界面 | 边界类 | 成员：老人、指标、起止日期、趋势图；职责：输入查询条件并展示图表 |
+| 沟通界面 | 边界类 | 成员：会话列表、消息内容；职责：收发文字、图片和语音 |
+| 管理后台界面 | 边界类 | 成员：账号、分配关系、公告；职责：提供账号、关系和公告的操作入口 |
+| 用户与权限控制器 | 控制类 | 成员为角色、状态、会话标识；职责：登录校验、账号维护、按对象鉴权 |
+| 健康数据控制器 | 控制类 | 成员：记录、档案、指标字典；职责：档案维护与多源数据保存，统一单位与来源 |
+| 预警控制器 | 控制类 | 成员：阈值配置、预警记录；职责：比较数据与上下限，生成预警 |
+| 沟通控制器 | 控制类 | 成员：消息、会话权限；职责：消息保存、推送与权限校验 |
+| 统计报告控制器 | 控制类 | 成员：查询结果、报告、通知；职责：时段统计、生成摘要和报告、站内推送 |
+| 公告控制器 | 控制类 | 成员：标题、正文、状态；职责：公告发布、编辑与撤下 |
+| 用户 | 实体类 | 成员：用户ID、用户名、密码哈希、角色、状态、实名信息；职责：存储账号与角色 |
+| 家庭绑定 | 实体类 | 成员：绑定ID、家属ID、老人ID、状态；职责：存储家属与老人的绑定关系 |
+| 医患分配 | 实体类 | 成员：分配ID、医生ID、老人ID、状态；职责：存储医生负责老人的关系 |
+| 老人健康档案 | 实体类 | 成员：档案ID、老人ID、病史、过敏史；职责：存储基本健康信息 |
+| 健康数据记录 | 实体类 | 成员：记录ID、老人ID、指标ID、指标值、测量时间、来源、录入人；职责：存储三方录入的数据 |
+| 指标字典 | 实体类 | 成员：指标ID、编码、名称、单位；职责：统一指标与单位 |
+| 阈值配置 | 实体类 | 成员：配置ID、老人ID、指标ID、下限、上限；职责：存储正常范围 |
+| 预警记录 | 实体类 | 成员：预警ID、记录ID、异常类型、处理状态；职责：存储异常及处理情况 |
+| 消息 | 实体类 | 成员：消息ID、发送人、接收人、内容、类型、状态；职责：存储沟通消息 |
+| 健康建议报告 | 实体类 | 成员：报告ID、老人ID、医生ID、时段、摘要、建议、收件人、状态；职责：存储报告与送达状态 |
+| 站内通知 | 实体类 | 成员：通知ID、用户ID、标题、内容、已读；职责：存储站内推送 |
+| 公告 | 实体类 | 成员：公告ID、标题、正文、发布人、状态、发布时间；职责：存储健康知识与通知 |
+
+## 2．系统性能需求
+
+系统除了功能需求，还要满足性能、安全和可靠性要求。性能需求点见表2-2。下表为计划验收目标。实测数据与未测项目见系统测试报告。
+
+**表2-2　性能需求点列表**
+
+| **编号** | **性能名称** | **使用部门** | **使用岗位** | **性能描述** | **检验指标** | **检验方式** |
+|:--:|:--:|:--:|:--:|----|----|----|
+| P01 | 响应时间 | 全系统 | 全部岗位 | 常规查询页面的响应速度 | 平均响应时间不超过2秒，最长不超过5秒 | JMeter接口测试 |
+| P02 | 数据处理时间 | 健康数据管理 | 老人、家属、家庭医生 | 数据从提交到保存完成的处理时间 | 保存接口的常规请求目标为 1 秒以内，按同一组样本记录均值与 P90 | 接口测试 |
+| P03 | 并发用户数 | 全系统 | 全部岗位 | 系统支持的并行操作使用者数量 | 100个并发用户正常使用，无错误响应 | JMeter并发测试 |
+| P04 | 数据精度 | 健康数据管理 | 老人、家属、家庭医生 | 健康指标的记录与统计精度 | 数据库保留两位小数，均值四舍五入到两位小数，页面按指标单位展示 | 固定样例手算核对 |
+| P05 | 安全性 | 全系统 | 全部岗位 | 密码加盐哈希存储，越权访问全部拦截 | 密码不明文存储，越权请求拦截率100% | 安全用例测试 |
+| P06 | 稳定性 | 全系统 | 全部岗位 | 系统连续运行的稳定程度 | 7×24小时连续运行，故障恢复不超过30分钟 | 运行观察 |
+
+## 3．系统界面与接口需求
+
+### 3.1 界面需求
+
+系统采用 B/S 架构。用户通过浏览器访问。前端用 Vue 3、Vite 和 Element Plus，图表用 ECharts。界面为图形界面风格。界面设计遵循方便、简洁、美观、一致的原则，并针对老人做适老化设计。具体要求如下。
+
+（1）输入设备为键盘和鼠标。老人使用的界面保留大字体和大按钮，主要操作在 3 次点击内完成。
+
+（2）输出设备为桌面显示器。
+
+（3）显示风格：Web 图形界面，整体风格简洁统一，主色调采用温和的暖色系。
+
+（4）在桌面浏览器中验收，基准分辨率为 1920×1080。
+
+（5）输出格式：列表、表单、趋势图表（折线图、柱状图）和报告页面。
+
+### 3.2 接口需求
+
+后端接口统一加 /api 前缀。受限请求在 Authorization 请求头携带 Bearer 令牌。接口用 RESTful 风格和 JSON 数据格式。外部接口需求点见表2-3。 接口使用带偏移量的 ISO 8601 时间。统计从 start 起至 end 前，含结束当天的日期筛选使用次日零点作为 end。
+
+**表2-3　外部接口需求点列表**
+
+| **编号** | **接口名称** | **接口规范** | **接口标准** | **入口参数** | **出口参数** | **传输频率** |
+|:--:|----|----|----|----|----|----|
+| IF02 | 消息通知接口（预留） | 短信网关接口 | HTTPS+JSON | 手机号、通知内容 | 发送结果状态码 | 事件触发，含预警和报告推送 |
+| IF03 | 附件上传下载接口 | /api 前缀的受保护接口 | 上传为 multipart/form-data，下载为二进制，使用 Bearer 令牌 | 图片或语音文件、会话ID | 附件标识，受鉴权的下载内容 | 用户上传或读取时触发 |
+| IF04 | 时段统计查询接口 | RESTful HTTP，/api 前缀 | HTTPS 与 JSON，使用 Bearer 令牌 | 老人编号、指标、起止日期 | 趋势序列、均值、异常次数 | 获授权用户查询时触发 |
+
+本期验收包括站内通知与医患消息。A 分支提供 WebSocket 通知组件，业务消息、报告和预警通知接入后验收。
+
+## 4．目标系统假设与约束条件
+
+（1）法律法规方面：系统涉及老人的身份信息和健康数据，属于敏感个人信息。系统遵守《中华人民共和国个人信息保护法》和《中华人民共和国数据安全法》。系统落实实名制要求，遵循数据最小化收集原则。演示数据用虚构样例，不提交真实密钥或个人健康数据。
+
+（2）权限与安全方面：系统按会话令牌识别账号，后端按对象鉴权。老人仅看本人，家属仅看已绑定老人，医生仅管理负责老人，关系解除后访问失效。密码加盐哈希存储。管理员可禁用账号，禁用后无法登录。
+
+（3）硬件软件环境方面：后端用 Spring Boot 3、JDK 17 和 MyBatis-Plus。前端用 Vue 3、Vite 和 Element Plus。数据库用 MySQL 8，库名为 elder_pulse。后端端口 8080，前端端口 5173。接口统一加 /api 前缀。运行环境为普通服务器（4核CPU、8GB内存起步）。用户端使用 Chrome、Edge 等主流浏览器。
+
+（4）可利用的信息和资源：课程提供开发环境和指导书。项目组用 Git 管理版本，用 AI 辅助工具辅助开发。三人共用同一份功能编号、接口样例和数据库脚本。
+
+（5）范围控制：先做单体 Web 系统、站内推送和短轮询聊天。导出 PDF、大屏等放在全部验收通过之后。健康数据和阈值都是演示样例。
+
+（6）交付时间：项目按课程教学安排，在学期结束前完成交付，具体节点以课程通知为准。
+
+## 5．AI使用说明（需求阶段）
+
+（1）使用的工具：WorkBuddy AI助手。 本次修订使用 Codex 对照分支代码、接口草案及 MySQL 核对结果调整交接字段和验收边界。
+
+（2）用于的任务：指导书与团队分工计划的梳理，F01 至 F09 功能点的输入处理输出整理，用例图和分析类图的绘制，用例表和需求说明书初稿撰写。
+
+（3）生成内容摘要：功能需求点列表（9项）、系统总体用例图、5个核心用例的用例表、分析类图、24个分析类的成员与职责说明、性能需求点列表、外部接口需求点列表和文档文字初稿。
+
+（4）人工验证方式：项目组对照分工计划中 F01 至 F09 的原始要求，逐条核对功能点的覆盖情况。项目组评审用例图中参与者与用例的对应关系，检查性能指标和接口参数是否可行。
+
+（5）学生修改内容：【待填：项目组评审后补充实际修改情况】。
+
+（6）责任人：【待填】。
+
+# 第三章 设计规格说明书
+
+## 命名及术语
+
+Java 根包为 cn.elderpulse，业务按 auth、user、relation、notice、health、report、chat 划分。类名用大驼峰，字段和 JSON 用小驼峰，数据库建议小写下划线。接口路径为 /api 下的复数资源名。F01–F09 与[分工计划](三人四天分工与验收计划.md)一致。
+
+| 术语                   | 约定                                               |
+|------------------------|----------------------------------------------------|
+| userId                 | 登录主体的账号标识                                 |
+| elderId                | 健康数据所属老人的业务标识，与操作者账号区分       |
+| operatorId             | 实际录入或修改的账号，由服务端确定                 |
+| measuredAt / createdAt | 测量发生时间 / 系统保存时间                        |
+| 来源                   | 本人、家属、医生；预留设备来源。与指标类型分开保存 |
+
+## 逻辑结构（目标设计）
+
+![图3-1 目标逻辑结构](figures/颐脉ElderPulse-六章技术报告/fig-3-1.png)
+
+图3-1 目标逻辑结构
+
+Controller 接收并校验输入，Service 执行关系校验、业务规则和事务，Mapper 负责限定作用域的持久化查询。业务响应只暴露需要的字段。健康数据保存与预警标记应保持一致；生成报告时保存时段和统计快照，发送前重新验证收件人。附件通过受控接口读取。
+
+## 部署图（课程演示目标）
+
+![图3-2 目标部署](figures/颐脉ElderPulse-六章技术报告/fig-3-2.png)
+
+图3-2 目标部署
+
+开发时浏览器通过 Vite 代理 /api，或从约定的本机来源访问。MySQL 和附件目录仅供后端使用。D1 可单独启动 Java 服务，由 demo 配置加载联调页与固定样例，尚未接入业务数据库、身份认证和文件存储。后续正式部署关闭 demo，按实际配置更新此图。
+
+相关材料：[项目计划](01-项目开发计划书.md)、[权限与约束](02-权限与约束.md)、[接口约定](接口约定.md)。
+
+## 架构决策记录
+
+| 编号 | 决策与备选 | 取舍与后果 |
+|----|----|----|
+| ADR-01 | 采用可分模块的 Spring Boot 单体与独立前端。备选是同源模板或服务拆分。 | 四天课程内优先统一事务和减少部署环节。前后端可并行，接口、跨源配置及测试环境需同步。 |
+| ADR-02 | 采用 MySQL 关系模型保存测量及授权关系。备选是文件或文档库。 | 约束和事务支撑关联查询及样本复现。需要维护索引与初始化顺序，设备数据增长后再评估归档。 |
+
+## 建模说明
+
+参考项目开发计划、需求规格、接口约定和建表脚本。Codex 辅助梳理类职责、预警状态、批次及会话归属，字段和约束按 MySQL 执行结果复核。
+
+## 设计类和协作
+
+类图与职责表对照 main 的 `fcc55ad`（后端提交 `8eabf96`）。本章末尾记录 B 确定的三项实现方案，供 A 和 C 联调。
+
+![图3-3 设计类依赖](figures/颐脉ElderPulse-六章技术报告/fig-3-3.png)
+
+图3-3 设计类依赖
+
+| 类或组件 | 主要属性与方法 | 持久化与约束 |
+|----|----|----|
+| `AccessGuard` 与 `AccessDirectory` | 账号、角色、归属及关系查询 | 每次按目标老人及当前关系授权 |
+| `Measurement` 与 `HealthRules` | 老人、指标、时间、来源、数值；evaluate、compare | 规则使用同一单位；跨来源冲突保留历史 |
+| `HealthServiceImpl` | `record` 保存单项测量及预警，`stats` 查询趋势和摘要，`configure` 设置阈值 | 测量、预警及站内通知在同一事务写入 |
+| `ReportServiceImpl` | `send` 校验收件人、生成区间摘要并发送，`list` 查询可见报告 | 已发报告及通知在同一事务写入 |
+| `MessageServiceImpl` 与 `AttachmentStore` | `send`、`history`、`notifications`，会话路径参数以对方账号标识 | 业务按医患和家庭绑定校验，附件通过受控引用读取 |
+
+## 预警状态
+
+![图3-4 预警状态](figures/颐脉ElderPulse-六章技术报告/fig-3-4.png)
+
+图3-4 预警状态
+
+待处理和已处理对应 `alert_record.status` 的 PENDING、HANDLED。正常和未评估仅写测量表。阈值优先级为个人配置、系统默认值、未评估。默认值当前属于设计扩展，种子库仅保存个人配置。测量更正与预警的历史保留策略须在 A 接入前确认。
+
+## 报告发送与一致性
+
+![图3-5 直接发送报告的交互时序](figures/颐脉ElderPulse-六章技术报告/fig-3-5.png)
+
+图3-5 直接发送报告的交互时序
+
+收件人必须是该老人或其当前有效绑定的家属。实时通知在事务提交后尝试推送，收件箱以持久化记录为准。老人可读发给本人的已发报告，家属读已发报告时须同时满足收件人匹配和绑定有效。当前负责医生可读该老人的已发报告，改派后原医生失去访问权。草稿另按作者和当前负责关系校验。
+
+## 本期实现决定
+
+A 负责聊天与报告草稿接口，C 负责对应桌面端交互，B 按下列规则验收。血压设备接入保留接口约定，供后续有设备时实现。沿用现有数据库结构。
+
+### F05 人工录入与血压设备接口预留
+
+- 本期由老人、家属、医生使用现有 `POST /api/elders/{elderId}/records` 分项登记收缩压和舒张压。继续验收人工来源、单位、权限和重复提示。
+- 预留设备上报接口 `POST /api/devices/v1/blood-pressure`。预留请求字段为 `measurementId`（设备侧测量标识）、`systolic`、`diastolic` 和带时区偏移的 `measuredAt`。单位为 mmHg。设备身份、老人归属和来源由服务端根据设备认证与绑定确定。
+- 接入后，同一次设备测量的两条明细共用服务端生成的 `batch_id`，分别判定阈值并一并写入。成功结果包含批次号和两条记录 ID，同一设备重复上报同一个 `measurementId` 时应返回原结果。设备认证、绑定、上报实现和批次行为纳入后续设备联调，本期交付接口约定。
+
+### F09 聊天必须指定老人
+
+- 会话由关联老人、负责医生和老人本人或绑定家属共同标识。保留 `GET/POST /api/conversations/{peerId}/messages`，必传查询参数 `elderId`。附件上传使用表单字段 `elderId`，下载使用查询参数 `elderId`，两者都沿用现有 `conversationId` 表示对方账号。缺少老人参数返回 400。
+- 发送和读取历史时，同时校验医生当前负责该老人，另一方是老人本人或其当前有效绑定家属。查询按 `elder_user_id` 与双方账号筛选，发送写入 `chat_message.elder_user_id`。附件以同一老人和双方账号为访问范围。相同的医生、家属可为不同老人分别沟通。
+- C 从选定老人进入聊天。解绑或改派后，原会话的发送、历史和附件都返回 403。按已保存的老人归属读取历史，归属缺失的旧数据先人工核对。
+
+### F08 报告支持最小草稿流程
+
+- 保留现有直接发送入口。新增 `GET/POST /api/elders/{elderId}/reports/drafts` 用于列出或新建草稿，`PUT /api/elders/{elderId}/reports/drafts/{reportId}` 用于保存修改，`POST /api/elders/{elderId}/reports/drafts/{reportId}/send` 用于发送。
+- 草稿保存日期范围和建议，`receiver_id`、`summary` 和 `sent_at` 留空。日期沿用统计接口的半开区间，页面选含结束当天时传次日为结束值。草稿仅允许仍负责该老人的原作者查看、编辑和发送。保存草稿不发站内通知，收件箱只展示已发报告。
+- 发送时提交 `recipientId`，再次校验医患关系与收件人绑定，要求建议非空，并按草稿时段生成各指标摘要。无数据返回 400 并保留草稿。同一事务将原草稿置为 SENT、记录收件人与发送时间、写入一条通知。已发送草稿再次提交返回 409，避免重复通知。
+
+## 数据和 SQL 交接
+
+统计以 `health_record` 中的老人、指标和测量时间为筛选条件，按 `(measured_at, record_id)` 得到稳定趋势。聚合直接对历史异常标记计数。相关索引、表约束和初始化顺序见 [数据库设计](数据库设计-B.md)，统计查询见 [statistics.sql](../sql/statistics.sql)。
+
+## 数据结构设计
+
+### 1. 数据库与约定
+
+数据库名是 `elder_pulse`。数据库用 MySQL 8。字符集用 `utf8mb4`，排序规则用 `utf8mb4_unicode_ci`。所有表用 InnoDB 引擎。
+
+命名规则如下。表名用小写英文加下划线。主键统一命名为 `表名缩写``_id`。外键列用 `xxx_user_id` 或 `xxx_id`。时间列用 `created_at`、`updated_at`、`measured_at` 这类名字。
+
+单位由 `metric_dict` 定义。后端根据指标校验单位，并按同一单位写入 `health_record`。本期数据库中的业务时间以北京时间存为 DATETIME，接口接收带偏移量的 ISO 8601 时间并先换算。数据库连接会话时区应设为 `+08:00`，供默认时间字段使用。
+
+状态字段用 `TINYINT` 或 `ENUM`。关系解除不删除行，只把 `status` 改为 0。这样能验证”解除关系后访问失效”，也保留历史痕迹。
+
+密码字段存 BCrypt 加盐哈希。样例账号的密码是 `ElderPulse@2026`，仅用于课程演示。样例里的姓名、手机号、身份证号、健康数据全部是虚构值。
+
+### 2. E-R 图
+
+![图3-6 数据库物理 E-R 图](figures/图3-1_数据库ER图.png)
+
+图3-6 数据库物理 E-R 图
+
+图 3-6 按现有 DDL 绘制，列出 12 张表、主键、24 条外键和关键约束。家庭绑定和医患分配各使用一张关联表。老人账号至多对应一份健康档案，一条测量至多对应一条预警。图中同时标注了测量批次、聊天关联老人和草稿收件人约束。
+
+### 3. 关系模式
+
+下面用中文写关系模式。括号里是属性。每个关系都标出主键、候选键和外键。表名用英文标注。
+
+**用户**（`sys_user`） 属性：用户ID，用户名，密码哈希，实名姓名，角色，手机号，身份证号，状态，创建时间，更新时间。 主键：用户ID。候选键：用户名。
+
+**家庭绑定**（`family_binding`） 属性：绑定ID，家属用户ID，老人用户ID，状态，创建时间。 主键：绑定ID。候选键：（家属用户ID，老人用户ID）。 外键：家属用户ID → 用户.用户ID；老人用户ID → 用户.用户ID。
+
+**医患分配**（`doctor_elder`） 属性：分配ID，医生用户ID，老人用户ID，状态，创建时间。 主键：分配ID。候选键：（医生用户ID，老人用户ID）。 外键：医生用户ID → 用户.用户ID；老人用户ID → 用户.用户ID。
+
+**老人健康档案**（`elder_profile`） 属性：档案ID，老人用户ID，病史，过敏史，血型，身高，最近维护人，创建时间，更新时间。 主键：档案ID。候选键：老人用户ID。 外键：老人用户ID → 用户.用户ID；最近维护人 → 用户.用户ID。
+
+**指标字典**（`metric_dict`） 属性：指标ID，指标编码，指标名称，单位，合法输入下限，合法输入上限，状态。 主键：指标ID。候选键：指标编码。
+
+**健康数据记录**（`health_record`） 属性：记录ID，老人用户ID，指标ID，指标值，测量时间，测量批次，来源，录入人，是否异常，创建时间。 主键：记录ID。 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；录入人 → 用户.用户ID。
+
+**阈值配置**（`threshold_config`） 属性：配置ID，老人用户ID，指标ID，下限，上限，设置人，创建时间，更新时间。 主键：配置ID。候选键：（老人用户ID，指标ID）。 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；设置人 → 用户.用户ID。 约束：下限 ≤ 上限。下限与上限允许相等。
+
+**预警记录**（`alert_record`） 属性：预警ID，记录ID，老人用户ID，指标ID，指标值，异常类型，处理状态，处理人，创建时间，处理时间。 主键：预警ID。候选键：记录ID。 外键：记录ID → 健康数据记录.记录ID；老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；处理人 → 用户.用户ID。
+
+**消息**（`chat_message`） 属性：消息ID，关联老人，发送人，接收人，消息类型，文字内容，附件引用，是否已读，创建时间。 主键：消息ID。 外键包括关联老人、发送人、接收人，均指向用户主键。
+
+**健康建议报告**（`health_report`） 属性：报告ID，老人用户ID，医生用户ID，统计起始日期，统计结束日期，摘要，建议，收件人，状态，创建时间，发送时间。 主键：报告ID。 外键：老人用户ID → 用户.用户ID；医生用户ID → 用户.用户ID；收件人 → 用户.用户ID。 约束：统计起始日期 ≤ 统计结束日期。
+
+**公告**（`announcement`） 属性：公告ID，标题，正文，发布人，状态，创建时间，更新时间。 主键：公告ID。 外键：发布人 → 用户.用户ID。
+
+**站内通知**（`notification`） 属性：通知ID，接收用户ID，标题，内容，业务类型，业务对象ID，是否已读，创建时间。 主键：通知ID。 外键：接收用户ID → 用户.用户ID。
+
+核心实体按职责拆表。`health_record.is_abnormal` 保存提交时的评估结果，`alert_record` 保存处置状态及触发快照。测量与预警写入应在同一事务中执行，避免评估标记与预警记录不一致。
+
+### 4. 表清单
+
+| 序号 | 表名 | 中文名 | 对应分析类 | 对应功能 | 用途 |
+|----|----|----|----|----|----|
+| 1 | sys_user | 用户与角色 | 用户 | F01、F02 | 存四类角色的账号与状态 |
+| 2 | family_binding | 家庭绑定 | 家庭绑定 | F02 | 存家属与老人的绑定关系 |
+| 3 | doctor_elder | 医患分配 | 医患分配 | F02 | 存医生负责老人的关系 |
+| 4 | elder_profile | 老人健康档案 | 老人健康档案 | F04 | 存病史、过敏史等基本信息 |
+| 5 | metric_dict | 指标字典 | 指标字典 | F05、F06 | 统一指标与单位 |
+| 6 | health_record | 健康数据记录 | 健康数据记录 | F05、F07 | 存三方录入的数据 |
+| 7 | threshold_config | 阈值配置 | 阈值配置 | F06 | 存指标正常范围 |
+| 8 | alert_record | 预警记录 | 预警记录 | F06 | 存异常及处理状态 |
+| 9 | chat_message | 沟通消息 | 消息 | F09 | 存文字、图片、语音消息 |
+| 10 | health_report | 健康建议报告 | 健康建议报告 | F08 | 存报告与送达状态 |
+| 11 | announcement | 公告 | 公告 | F03 | 存健康知识与通知 |
+| 12 | notification | 站内通知 | 站内通知 | F06、F08 | 存站内推送 |
+
+### 5. 字段明细
+
+**sys_user**
+
+| 字段 | 类型 | 约束 | 说明 |
+|----|----|----|----|
+| user_id | BIGINT UNSIGNED | 主键，自增 | 用户ID |
+| username | VARCHAR(50) | 唯一，非空 | 登录账号 |
+| password_hash | VARCHAR(100) | 非空 | BCrypt 加盐哈希 |
+| real_name | VARCHAR(50) | 非空 | 实名姓名 |
+| role | ENUM | 非空 | ADMIN、DOCTOR、ELDER、FAMILY |
+| phone | VARCHAR(20) | 可空 | 手机号 |
+| id_card_no | VARCHAR(30) | 可空 | 身份证号 |
+| status | TINYINT | 默认 1 | 1 启用，0 禁用 |
+| created_at / updated_at | DATETIME | 默认当前时间 | 创建与更新时间 |
+
+**family_binding 与 doctor_elder**：两表结构相同，都含自增主键、两个用户ID外键、状态、创建时间。两表都有（两个用户ID）的唯一约束。`status=0` 表示关系已解除。
+
+**elder_profile**：`elder_user_id` 唯一，保证一位老人只有一份档案。`updated_by` 记录最近维护人。
+
+**metric_dict**：`metric_code` 唯一。`input_min` 与 `input_max` 给出合法输入范围，用来拦截非法值。
+
+**health_record** 的 `source` 和 `entered_by` 由服务端确定。`measured_at` 记录测量时刻。本期人工分项录入可将 `batch_id` 留空。该字段预留给同次血压的两条明细，`uk_batch_metric` 保证同一批次内同一指标只出现一次。`is_abnormal` 的 1、0、NULL 分别表示异常、正常、未评估。`idx_elder_metric_time` 支撑按老人、指标及时间检索。
+
+**threshold_config**：`（``elder_user_id,`` ``metric_id``）` 唯一。CHECK 约束 `lower_limit <= upper_limit`。上下限允许相等。
+
+**alert_record**：`record_id` 唯一，保证一条数据记录最多生成一条预警。`alert_type` 取 BELOW_LOWER 或 ABOVE_UPPER。`status` 取 PENDING 或 HANDLED。
+
+**chat_message** 以关联老人及收发双方定位会话上下文。后端从持久化会话关系确定老人，按当前的医患分配和家庭绑定校验双方，再查询历史或下载附件。`attachment_url` 预留受鉴权的附件引用。种子库中的媒体占位行无文件，只用于类型展示。真实会话 ID 和附件元数据由 A 与 B 确认后接入。
+
+**health_report** 的 `period_start` 与 `period_end` 是含两端日期的业务区间。CHECK 约束检查日期顺序及发送必填字段。DRAFT 可暂缺收件人。SENT 必须填写收件人和发送时间，收件人范围由后端在发送时校验。
+
+**announcement**：`status` 取 PUBLISHED 或 WITHDRAWN。撤下不改正文，只改状态。
+
+**notification**：`biz_type` 取 ALERT、REPORT、ANNOUNCEMENT、MESSAGE。`biz_id` 指向对应业务对象。索引 `idx_user_read (user_id, is_read, created_at)` 支撑收件箱查询。
+
+### 6. 视图、存储过程与触发器的取舍
+
+本期不建视图，不写存储过程，不写触发器。原因和替代实现如下。
+
+**视图** 适合固定投影。角色、对象归属和关系状态随请求变化，后端按会话和 `doctor_elder`、`family_binding` 限定查询范围，再由 MyBatis-Plus 执行。
+
+**存储过程**：异常预警、时段统计和报告送达都包含业务判断。放进存储过程会让逻辑分散在数据库和后端两处，调试和单测都变难。替代实现是 Spring Boot 服务层方法，配 JUnit 单元测试。
+
+**触发器**：`is_abnormal` 和 `alert_record` 需要按阈值判断，还要处理”未配置阈值”和”等于边界”等情形。触发器里的判断不容易写单测，也不容易记录失败原因。替代实现是健康数据提交接口在同一事务里完成比较、写 `is_abnormal`、写 `alert_record` 和写 `notification`。
+
+**数据库账号授权**：应用只用一个数据库账号。该账号对 12 张表有 SELECT、INSERT、UPDATE 权限，不给 DROP 和 TRUNCATE。删除需求用 `status` 字段做逻辑失效，不用 DELETE。这样也满足计划里”不得提交真实密钥”的要求。
+
+### 7. 样例数据与验收支撑
+
+样例数据用两位老人、两位医生、一位家属和一位管理员，另加一个已停用账号。测试账号统一密码是 `ElderPulse@2026`。
+
+| user_id | username      | 角色   | 说明                                     |
+|---------|---------------|--------|------------------------------------------|
+| 1       | doc_zhang     | DOCTOR | 张伟，负责王建国                         |
+| 2       | doc_li        | DOCTOR | 李娜，负责赵秀兰；与王建国的关系已解除   |
+| 3       | elder_wang    | ELDER  | 王建国                                   |
+| 4       | elder_zhao    | ELDER  | 赵秀兰                                   |
+| 5       | family_chen   | FAMILY | 陈晓，只绑定王建国；与赵秀兰的绑定已解除 |
+| 6       | admin         | ADMIN  | 管理员                                   |
+| 7       | disabled_demo | FAMILY | 已禁用，用来验证禁用账号无法登录         |
+
+关系表里留了两条 `status=0` 的记录，用来验证”解除关系后访问失效”。`doc_li` 与 `elder_wang` 没有有效分配，用来验证”非负责医生不可查看或修改”。`family_chen` 与 `elder_zhao` 没有有效绑定，用来验证”家属仅看已绑定老人”。
+
+样例数据覆盖计划第 5 节模块测试”健康指标预警”的六种情形。
+
+| 情形 | 样例记录 | 期望结果 |
+|----|----|----|
+| 非法值 | metric_dict 的 input_min 与 input_max | 提交时拦截并提示 |
+| 未配置 | 记录 9（舒张压）、记录 10（心率）、记录 13（血糖） | 不生成预警，按未配置规则处理 |
+| 低于下限 | 记录 5，收缩压 85，下限 90 | 生成 BELOW_LOWER 预警 |
+| 等于边界 | 记录 3，收缩压 140，上限 140 | 不生成预警 |
+| 范围内 | 记录 1、2、6、7、11 | 不生成预警 |
+| 高于上限 | 记录 4（141）、记录 8（血糖 7.6）、记录 12（150） | 生成 ABOVE_UPPER 预警 |
+
+记录 3 的收缩压 140 恰好等于上限，记录 4 的 141 是刚越界。两条数据相邻日期，方便对照。
+
+王建国的收缩压有 6 条记录：128、135、140、141、85、132。手算均值是 761 ÷ 6 = 126.83 mmHg。`health_report` 第 1 份报告的摘要里写了这个数值，供 F07 “用固定数据手算核对”使用。
+
+13 条健康数据记录里，ELDER 有 5 条，FAMILY 有 3 条，DOCTOR 有 4 条，DEVICE 有 1 条。前三种是本期要用的三方录入，DEVICE 那条用来验证预留的来源字段。同一位老人按 `measured_at` 排序就能看到三方数据，支撑开工前 30 分钟的场景走查。
+
+### 8. 与接口约定的关系
+
+接口用 `Authorization: Bearer` 携带令牌。A 分支现用 Sa-Token 内存会话。老人编号对应 `sys_user.user_id` 的 ELDER 账号，档案主键为独立的 `profile_id`，操作人由会话得到并映射到 `entered_by`。数据库指标 `SYS_BP`、`DIA_BP`、`GLU`、`HR`、`WEIGHT` 与 A 的预览枚举 `SYSTOLIC`、`DIASTOLIC`、`GLUCOSE`、`HEART_RATE`、`WEIGHT` 对应。正式 API 指标编码以联调确认的契约为准。
+
+A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别读取趋势和聚合。时间使用 `[start, end)`，趋势以时间和记录 ID 一起排序。聚合使用测量提交时的异常标记，均值保留两位小数，空集返回空趋势、0 条、均值 NULL、0 次异常。含 12 月 20 日至 25 日的查询将结束时间设为 26 日 00:00。
+
+### 9. 运行顺序
+
+在独立空库环境上依次导入 `sql/schema.sql`、`sql/seed.sql`，然后运行 `sql/statistics.sql` 和 `tests/database-check.sql`。导入与查询均使用 UTF-8。初始化脚本面向新库，种子数据作为一个事务导入并使用固定主键。已有演示库应先备份，再由数据负责人决定迁移或使用新的隔离实例。
+
+### 10. Workbench 核对记录
+
+在 MySQL Workbench 8.0 通过本机回环连接 MySQL 8.0.46 的只读样例副本。用 `information_schema` 核对 12 张表、24 条外键。结果网格显示 13 条测量、4 条预警、3 条未评估测量、2 条共用批次号的测量、5 条有关联老人的消息，以及 1 份无收件人的草稿。老人 3 的收缩压在 2026-12-20 至 2026-12-26 的半开区间内有 6 条，均值 126.83 mmHg，异常 2 次。
+
+## 物理表字段清单
+
+### sys_user（用户与角色）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| user_id | 用户ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| username | 登录账号 | VARCHAR(50) NOT NULL |
+| password_hash | 密码加盐哈希（BCrypt） | VARCHAR(100) NOT NULL |
+| real_name | 实名姓名 | VARCHAR(50) NOT NULL |
+| role | 角色 | ENUM(‘ADMIN’,‘DOCTOR’,‘ELDER’,‘FAMILY’) NOT NULL |
+| phone | 手机号 | VARCHAR(20) DEFAULT NULL |
+| id_card_no | 身份证号 | VARCHAR(30) DEFAULT NULL |
+| status | 状态：1启用，0禁用 | TINYINT NOT NULL DEFAULT 1 |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| updated_at | 更新时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (user_id)
+- UNIQUE KEY uk_username (username)
+- KEY idx_role_status (role, status)
+
+### family_binding（家属与老人的绑定关系）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| binding_id | 绑定ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| family_user_id | 家属用户ID | BIGINT UNSIGNED NOT NULL |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| status | 状态：1有效，0已解除 | TINYINT NOT NULL DEFAULT 1 |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (binding_id)
+- UNIQUE KEY uk_family_elder (family_user_id, elder_user_id)
+- KEY idx_elder (elder_user_id)
+- CONSTRAINT fk_binding_family FOREIGN KEY (family_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_binding_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+
+### doctor_elder（医生负责老人的分配关系）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| assignment_id | 分配ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| doctor_user_id | 家庭医生用户ID | BIGINT UNSIGNED NOT NULL |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| status | 状态：1有效，0已解除 | TINYINT NOT NULL DEFAULT 1 |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (assignment_id)
+- UNIQUE KEY uk_doctor_elder (doctor_user_id, elder_user_id)
+- KEY idx_elder (elder_user_id)
+- CONSTRAINT fk_assign_doctor FOREIGN KEY (doctor_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_assign_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+
+### elder_profile（老人基本健康档案）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| profile_id | 档案ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| medical_history | 病史 | VARCHAR(500) DEFAULT NULL |
+| allergy_history | 过敏史 | VARCHAR(500) DEFAULT NULL |
+| blood_type | 血型 | VARCHAR(10) DEFAULT NULL |
+| height_cm | 身高（cm） | DECIMAL(5,1) DEFAULT NULL |
+| updated_by | 最近维护人 | BIGINT UNSIGNED DEFAULT NULL |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| updated_at | 更新时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (profile_id)
+- UNIQUE KEY uk_elder (elder_user_id)
+- CONSTRAINT fk_profile_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_profile_updater FOREIGN KEY (updated_by) REFERENCES sys_user (user_id)
+
+### metric_dict（健康指标与单位字典）
+
+| 字段        | 中文说明           | 类型和列约束                            |
+|-------------|--------------------|-----------------------------------------|
+| metric_id   | 指标ID             | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| metric_code | 指标编码           | VARCHAR(30) NOT NULL                    |
+| metric_name | 指标名称           | VARCHAR(50) NOT NULL                    |
+| unit        | 单位               | VARCHAR(20) NOT NULL                    |
+| input_min   | 合法输入下限       | DECIMAL(10,2) DEFAULT NULL              |
+| input_max   | 合法输入上限       | DECIMAL(10,2) DEFAULT NULL              |
+| status      | 状态：1启用，0停用 | TINYINT NOT NULL DEFAULT 1              |
+
+- PRIMARY KEY (metric_id)
+- UNIQUE KEY uk_metric_code (metric_code)
+
+### health_record（多源健康数据记录）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| record_id | 记录ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| metric_id | 指标ID | BIGINT UNSIGNED NOT NULL |
+| metric_value | 指标值（单位见指标字典） | DECIMAL(10,2) NOT NULL |
+| measured_at | 测量时间 | DATETIME NOT NULL |
+| batch_id | 服务端生成的测量批次号 | CHAR(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL |
+| source | 来源 | ENUM(‘ELDER’,‘FAMILY’,‘DOCTOR’,‘DEVICE’) NOT NULL |
+| entered_by | 录入人用户ID | BIGINT UNSIGNED NOT NULL |
+| is_abnormal | 1异常，0正常，NULL未评估 | TINYINT DEFAULT NULL |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (record_id)
+- UNIQUE KEY uk_batch_metric (batch_id, metric_id)
+- KEY idx_elder_metric_time (elder_user_id, metric_id, measured_at)
+- KEY idx_measured_at (measured_at)
+- CONSTRAINT fk_record_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_record_metric FOREIGN KEY (metric_id) REFERENCES metric_dict (metric_id)
+- CONSTRAINT fk_record_enter FOREIGN KEY (entered_by) REFERENCES sys_user (user_id)
+- CONSTRAINT chk_record_abnormal CHECK (is_abnormal IN (0, 1))
+
+### threshold_config（健康指标阈值配置）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| config_id | 配置ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| metric_id | 指标ID | BIGINT UNSIGNED NOT NULL |
+| lower_limit | 下限 | DECIMAL(10,2) NOT NULL |
+| upper_limit | 上限 | DECIMAL(10,2) NOT NULL |
+| set_by | 设置人（家庭医生） | BIGINT UNSIGNED NOT NULL |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| updated_at | 更新时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (config_id)
+- UNIQUE KEY uk_elder_metric (elder_user_id, metric_id)
+- CONSTRAINT fk_threshold_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_threshold_metric FOREIGN KEY (metric_id) REFERENCES metric_dict (metric_id)
+- CONSTRAINT fk_threshold_setter FOREIGN KEY (set_by) REFERENCES sys_user (user_id)
+- CONSTRAINT chk_limit_order CHECK (lower_limit \<= upper_limit)
+
+### alert_record（异常预警记录）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| alert_id | 预警ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| record_id | 触发的数据记录ID | BIGINT UNSIGNED NOT NULL |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| metric_id | 指标ID | BIGINT UNSIGNED NOT NULL |
+| metric_value | 触发时的指标值 | DECIMAL(10,2) NOT NULL |
+| alert_type | 异常类型 | ENUM(‘BELOW_LOWER’,‘ABOVE_UPPER’) NOT NULL |
+| status | 处理状态 | ENUM(‘PENDING’,‘HANDLED’) NOT NULL DEFAULT ‘PENDING’ |
+| handled_by | 处理人 | BIGINT UNSIGNED DEFAULT NULL |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| handled_at | 处理时间 | DATETIME DEFAULT NULL |
+
+- PRIMARY KEY (alert_id)
+- UNIQUE KEY uk_record (record_id)
+- KEY idx_elder_status (elder_user_id, status)
+- CONSTRAINT fk_alert_record FOREIGN KEY (record_id) REFERENCES health_record (record_id)
+- CONSTRAINT fk_alert_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_alert_metric FOREIGN KEY (metric_id) REFERENCES metric_dict (metric_id)
+- CONSTRAINT fk_alert_handler FOREIGN KEY (handled_by) REFERENCES sys_user (user_id)
+
+### chat_message（医患沟通消息）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| message_id | 消息ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| elder_user_id | 会话关联的老人用户ID | BIGINT UNSIGNED NOT NULL |
+| sender_id | 发送人用户ID | BIGINT UNSIGNED NOT NULL |
+| receiver_id | 接收人用户ID | BIGINT UNSIGNED NOT NULL |
+| content_type | 消息类型 | ENUM(‘TEXT’,‘IMAGE’,‘VOICE’) NOT NULL DEFAULT ‘TEXT’ |
+| content | 文字内容 | TEXT DEFAULT NULL |
+| attachment_url | 附件地址 | VARCHAR(255) DEFAULT NULL |
+| is_read | 是否已读：1是，0否 | TINYINT NOT NULL DEFAULT 0 |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (message_id)
+- KEY idx_pair_time (elder_user_id, sender_id, receiver_id, created_at, message_id)
+- KEY idx_receiver (receiver_id, is_read)
+- CONSTRAINT fk_msg_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_msg_sender FOREIGN KEY (sender_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_msg_receiver FOREIGN KEY (receiver_id) REFERENCES sys_user (user_id)
+
+### health_report（健康建议报告）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| report_id | 报告ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| elder_user_id | 老人用户ID | BIGINT UNSIGNED NOT NULL |
+| doctor_user_id | 生成报告的医生ID | BIGINT UNSIGNED NOT NULL |
+| period_start | 统计起始日期 | DATE NOT NULL |
+| period_end | 统计结束日期 | DATE NOT NULL |
+| summary | 时段摘要 | VARCHAR(1000) DEFAULT NULL |
+| suggestion | 健康建议 | VARCHAR(2000) DEFAULT NULL |
+| receiver_id | 收件人（老人或有效绑定家属），草稿可暂缺 | BIGINT UNSIGNED DEFAULT NULL |
+| status | 状态 | ENUM(‘DRAFT’,‘SENT’) NOT NULL DEFAULT ‘DRAFT’ |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| sent_at | 发送时间 | DATETIME DEFAULT NULL |
+
+- PRIMARY KEY (report_id)
+- KEY idx_elder_period (elder_user_id, period_start, period_end)
+- KEY idx_receiver (receiver_id)
+- CONSTRAINT fk_report_elder FOREIGN KEY (elder_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_report_doctor FOREIGN KEY (doctor_user_id) REFERENCES sys_user (user_id)
+- CONSTRAINT fk_report_receiver FOREIGN KEY (receiver_id) REFERENCES sys_user (user_id)
+- CONSTRAINT chk_period CHECK (period_start \<= period_end)
+- CONSTRAINT chk_report_send CHECK（详见 schema.sql）
+
+### announcement（健康知识与通知公告）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| announcement_id | 公告ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| title | 标题 | VARCHAR(100) NOT NULL |
+| content | 正文 | TEXT NOT NULL |
+| publisher_id | 发布人（管理员） | BIGINT UNSIGNED NOT NULL |
+| status | 状态 | ENUM(‘PUBLISHED’,‘WITHDRAWN’) NOT NULL DEFAULT ‘PUBLISHED’ |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| updated_at | 更新时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (announcement_id)
+- KEY idx_status_time (status, created_at)
+- CONSTRAINT fk_announce_publisher FOREIGN KEY (publisher_id) REFERENCES sys_user (user_id)
+
+### notification（站内通知）
+
+| 字段 | 中文说明 | 类型和列约束 |
+|----|----|----|
+| notification_id | 通知ID | BIGINT UNSIGNED NOT NULL AUTO_INCREMENT |
+| user_id | 接收用户ID | BIGINT UNSIGNED NOT NULL |
+| title | 标题 | VARCHAR(100) NOT NULL |
+| content | 内容 | VARCHAR(500) DEFAULT NULL |
+| biz_type | 业务类型 | ENUM(‘ALERT’,‘REPORT’,‘ANNOUNCEMENT’,‘MESSAGE’) NOT NULL |
+| biz_id | 业务对象ID | BIGINT UNSIGNED DEFAULT NULL |
+| is_read | 是否已读：1是，0否 | TINYINT NOT NULL DEFAULT 0 |
+| created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+
+- PRIMARY KEY (notification_id)
+- KEY idx_user_read (user_id, is_read, created_at)
+- CONSTRAINT fk_notify_user FOREIGN KEY (user_id) REFERENCES sys_user (user_id)
+
+# 第四章 系统实现及部署报告
+
+## 当前实现与运行记录
+
+| 模块 | 当前实现 | 可复核证据 |
+|----|----|----|
+| 后端演示 | 固定三来源记录与指标规则预览 | main fcc55ad（后端 8eabf96）的 DemoController、PreviewController |
+| 会话与基础组件 | Sa-Token 会话、核心业务 API、MyBatis-Plus 和通知组件 | A 分支的 AccessGuard、HealthServiceImpl、ReportServiceImpl、MessageServiceImpl |
+| 前端 | 四角色菜单、录入与报告交互原型及请求封装 | C 分支 74938da 的 frontend/README.md、src/main.js、test/core.test.js |
+| 数据及样本 | 12 张表、7 个账号、13 条测量、统计 SQL 与样本核对 | sql/schema.sql、sql/seed.sql、sql/statistics.sql、tests/database-check.sql |
+
+## 核心规则与界面
+
+预览端点用 HealthRules.evaluate 比较 BigDecimal。服务优先取个人阈值，随后取默认阈值。无可用范围时标为未评估。重复检查限定同一老人、同一指标，预览使用前后 60 秒。存在数值冲突时给出冲突标记。
+
+    Range range = personal != null ? personal : fallback;
+    if (range == null) return Alert.UNASSESSED;
+    if (value.compareTo(range.lower()) < 0) return Alert.LOW;
+    if (value.compareTo(range.upper()) > 0) return Alert.HIGH;
+    return Alert.NORMAL;
+
+前端原型有按角色进入的首页、测量录入和建议报告交互。正式页面截图、兼容性和交互记录待 C 汇交。
+
+## 本地部署与数据复现
+
+在独立 MySQL 8 实例依次执行 schema.sql、seed.sql，再运行 statistics.sql 和 database-check.sql，导入使用 UTF-8。后端按 A 分支 README 使用 JDK 17、Maven 及 dev,demo 配置运行，前端按 C 分支说明运行 Node 开发原型。main 已接入业务 API 和 Mapper。MySQL 启动配置、未评估数据与发送流程的复测结果见第五章。
+
+## 仓库、质量和 AI 使用
+
+A 使用 feature/system，B 使用 qiren，C 使用 feature/frontend-c。第五章记录本地测试范围与实测结果。JaCoCo 数据、静态检查汇总及正式审查次数待 A 提供证据。Codex 辅助对照 SQL 与源码、编写验收断言并整理文档，由数据库及本地测试输出复核。
+
+# 第五章 系统测试报告
+
+本轮验证 main 合并提交 `fcc55ad`，其中 A 的后端提交为 `8eabf96`，数据库快照对应 B 的脚本 `04f0514`。C 分支 `74938da` 的 4 项原型测试保留为历史记录。测试日期为 2026-12-28。环境为本地 Windows、MySQL 8.0.46 的隔离副本、JDK 21（编译目标 Java 17）和 Node 24。测试执行记录由 Codex 生成，正式签字由小组验收时填写。
+
+## 1. 策略与复现
+
+- 用边界值和基本路径检查预警规则，用等价类划分覆盖九个业务模块。固定种子用同一老人三来源以及第二位老人隔离数据，权限测试采用已授权、未授权、已解除三类关系。
+- 在空的独立 MySQL 实例依次运行 `sql/schema.sql`、`sql/seed.sql`、`sql/statistics.sql`、`tests/database-check.sql`。数据库检查输出的十项 `ok` 均应为 1。采用导入样本复核约束和计算结果。
+- JDBC 验证使用 MySQL Connector/J 的服务端预编译参数，执行同一份趋势和汇总 SQL。将北京时间和 UTC 输入统一换算后绑定，在一个只读事务中查询。复现时设置 `ELDERPULSE_TEST_JDBC_URL`（演示库地址，参数加 `useServerPrepStmts=true`）、`ELDERPULSE_TEST_DB_USER`、`ELDERPULSE_TEST_DB_PASSWORD`，在仓库根执行 `java -cp <Connector/J ``的`` JAR> tests/StatisticsJdbcCheck.java`。四组样本结果见第 4 节。
+- 在 A 启动 `dev,demo` 后，将 `ELDERPULSE_TEST_URL` 设置为该测试服务的基地址，将 `ELDERPULSE_TEST_MODE` 设为 `demo`，在仓库根执行 `node --test tests/api-acceptance.test.mjs`。业务接口确认并导入种子库后，改为 `business`，另设 `ELDERPULSE_TEST_PASSWORD` 为种子账号密码。脚本仅针对自有演示服务。业务模式登录并执行只读检查。涉及修改的数据用例使用隔离实例，结束后还原样本。
+- 使用 `ELDERPULSE_TEST_MYSQL=true` 和隔离库连接运行 `MysqlWorkflowTest`。本次默认配置导致数据源自动配置仍被排除，临时用进程配置将 `spring.autoconfigure.exclude` 置为空列表后复测。源码、数据库脚本及原数据库均保持不变。
+
+## 2. 功能测试记录
+
+本节各行由 B 负责验收。2026-12-28 对最新版运行了 HTTP、MySQL 集成用例及定向复测，范围见各行。
+
+| 编号 | 功能和输入 | 期望 | 已观察结果 | 业务验收 |
+|----|----|----|----|----|
+| F01 | 四角色有效账号、停用账号、缺失令牌 | 有效账号返回角色，禁用账号及匿名业务请求被拒 | 登录和角色识别通过，停用和退出后访问被拒 | 已测路径通过 |
+| F02 | 医生、家属按老人访问，解除关系后复用原会话 | 查询受当前关系约束，解除后原会话立即失效 | HTTP 验证访问范围，集成用例验证解绑、重绑及改派 | 已测路径通过 |
+| F03 | 管理员发布公告，普通用户发布或刷新列表 | 管理员可发布，普通用户发布被拒，只看到已发布公告 | 发布权限及列表通过，编辑和撤下流程未测 | 部分通过 |
+| F04 | 本人读取，负责医生更新档案，非负责医生读写 | 按归属、角色和负责关系授权 | 本人和负责医生读取、医生更新、非负责医生访问拒绝通过 | 已测路径通过 |
+| F05 | 授权录入、追加伪造来源、分页、疑似重复 | 服务端确定来源，分页限制在授权对象，疑似重复返回 409 | 家属录入标为 FAMILY，分页与重复检测通过。设备上报接口仅预留 | 单项路径通过 |
+| F06 | 见第 3 节，另测阈值更新、异常落库与处置 | 区分预警和正常，越界生成记录及通知 | 预览 11 项 HTTP 用例通过，集成验证预警、通知和重复处理拦截 | 已测路径通过 |
+| F07 | SYS_BP 三个时段及包含未评估值的 DIA_BP | 返回正确点数、均值、异常次数及未评估状态 | SYS_BP 三个区间通过，6 条/126.83/2 次；DIA_BP 返回 500 | 部分通过 |
+| F08 | 医生向有权及无权收件人发送；分别指定或省略指标 | 无关收件人被拒，有效收件人可接收报告 | 无关收件人被拒；指定 SYS_BP 返回 SENT，省略指标返回 500。草稿接口待实现 | 部分通过 |
+| F09 | 家属给当前负责医生发文字 | 成功保存并通知医生 | 返回 500，MySQL 1364。附件端到端未测 | 失败 |
+
+## 3. 健康指标预警基本路径
+
+图 5-1 从 A 的 `PreviewController`、`Measurement` 和 `HealthRules.evaluate` 提取。节点 2 是 HTTP 参数校验。节点 3 先选个人阈值，再选默认阈值。预警和通知落库属于业务集成验收。
+
+![图5-1 健康指标预警基本路径](figures/颐脉ElderPulse-六章技术报告/fig-5-1.png)
+
+图5-1 健康指标预警基本路径
+
+| 编号 | 节点序列 | 输入 | 期望 | 已有实测 |
+|----|----|----|----|----|
+| P01 | 1→2→4→11 | 收缩压 0 | HTTP 400 | 通过，HTTP 400 |
+| P02 | 1→2→3→5→11 | 100，个人和默认阈值均缺席 | UNASSESSED | 通过，UNASSESSED |
+| P03 | 1→2→3→6→7→11 | 89.99，范围 90–140 | LOW | 通过，LOW |
+| P04 | 1→2→3→6→8→10→11 | 90 或 140，范围 90–140，另测 100 落在 100–100 | NORMAL | 三种输入均通过，NORMAL |
+| P05 | 1→2→3→6→8→10→11 | 100，范围 90–140 | NORMAL | 通过，NORMAL |
+| P06 | 1→2→3→6→8→9→11 | 140.01，范围 90–140 | HIGH | 通过，HIGH |
+| P07 | 1→2→3→6→8→9→11 | 140.01，仅默认范围 90–140 | HIGH | 通过，HIGH |
+| P08 | 1→2→3→6→8→10→11 | 140.01，个人范围 90–150，默认 90–140 | NORMAL | 通过，NORMAL |
+
+## 4. 性能和安全基础测试
+
+在 MySQL 8.0.46 上用 Connector/J 实际绑定 SQL，数据量为种子库 13 条，结果如下。
+
+| 老人 | 输入区间 | 趋势点数 | 均值（mmHg） | 异常次数 |
+|----|----|---:|---:|---:|
+| 3 | 12 月 20 日 00:00 至 26 日 00:00，北京时间 | 6 | 126.83 | 2 |
+| 3 | 12 月 22 日 16:00 至 24 日 16:00，UTC | 2 | 113.00 | 2 |
+| 3 | 12 月 26 日 00:00 至 27 日 00:00，北京时间 | 0 | NULL | 0 |
+| 4 | 12 月 20 日 00:00 至 26 日 00:00，北京时间 | 2 | 144.00 | 1 |
+
+| 项目 | 执行口径与记录要求 | 本次 |
+|----|----|----|
+| 性能基线 | 在独立实例用 50、100 并发测档案、趋势、记录提交，记录均值、P90、TPS、错误率 | 未测 |
+| 一致性 | 并发测重复确认，核对成功数、测量、预警及通知 | 单次写入、预警及通知在集成用例通过，并发未测 |
+| 认证与存储 | 样例账号的 BCrypt 校验，业务接口登出、停用和匿名请求检查 | 样例密码匹配 7/7，HTTP 与集成实测通过 |
+| 对象越权 | 非负责医生、已解绑家属和非会话成员访问 | 档案、统计、解绑和改派已测，附件端到端未测 |
+| 敏感信息 | 核对用户列表和错误响应 | 集成测试确认用户列表不返回 passwordHash |
+
+## 5. 缺陷、复测和结论
+
+| 编号 | 发现 | 当前状态 |
+|----|----|----|
+| B-01 | 旧表未记录血压批次；未配置阈值与正常共用 0 | 已补批次与三态标记。DB06、DB07 复测通过 |
+| B-02 | 医生与家属的消息缺老人上下文；报告草稿要求预选收件人 | 已补老人外键并限定发送字段。DB09、DB10 复测通过 |
+| B-03 | JWT、指标编码、附件路径和日期边界在早期文档与个人分支间有差异 | B 更新需求及数据库交接，业务 DTO 和附件接入仍待联调 |
+| BE-01 | 默认 mysql 配置仍继承 DataSourceAutoConfiguration 排除项，找不到 UserMapper | 默认配置下 6 项 MySQL 集成用例初始化失败。临时清空排除项后服务可启动，仓库配置待 A 复核 |
+| BE-02 | 统计将可空的 `is_abnormal` 解包为 `boolean`。报告默认逐项汇总时会读到未评估数据 | DIA_BP 趋势和未指定指标报告均为 500，指定 SYS_BP 报告为 200。待 A 复核三态响应 |
+| BE-03 | `MessageServiceImpl.send` 未写 `chat_message.elder_user_id`，当前 DDL 要求该列必填 | 发文字返回 500，MySQL 错误 1364。按详细设计接入老人上下文后复测 |
+
+### 下一轮验收
+
+| 模块 | 用例和预期 |
+|----|----|
+| F05 人工录入 | 分项录入收缩压和舒张压，核对单位、来源、授权和重复提示。设备接口在有设备后的联调中验收。 |
+| F08 草稿和发送 | 不填收件人可保存且无通知。家属、老人和非作者医生读不到草稿。改派后原医生无法继续编辑。发送给有效收件人后恰有一条通知，重复发送返回 409。 |
+| F09 按老人沟通 | 同一医生与家属在两位老人的会话中分别发消息，历史和附件互相隔离。缺少老人 ID 返回 400，解绑或改派后相关历史和附件返回 403。 |
+
+main 普通 Maven 构建通过，11 项执行通过、6 项 MySQL 专项按条件跳过。临时启用数据源后，MySQL 集成 5/6 通过，演示 HTTP 11/11、只读业务 HTTP 4/4 通过。前轮数据库检查 10/10、JDBC 统计 4/4 仍作为该数据库版本的证据。报告、聊天、桌面前端端到端及并发验收待复测。页面验收范围为桌面浏览器。
+
+阶段 AI 使用为 Codex 对照分工、SQL、源码与实际测试输出，整理用例、断言和测试记录。验收人签字栏留待现场签署。
+
+# 第六章 项目总结与团队协作报告
+
+## 成果与目标完成情况
+
+本轮形成四角色需求、对象访问规则、数据库关系模型、固定样本与统计证据。三个人工来源样本按测量时间排序，区间均值与异常次数可复算。C 已提交桌面端交互原型。A 的核心业务后端已合并到 main。后端兼容性、页面联调与课程性能验收进度见第五章。
+
+## 阶段协作
+
+| 成员 | 当前可定位的成果 | 仓库证据 |
+|----|----|----|
+| A | 项目计划、体系结构、后端演示与基础组件 | feature/system 的 bf19573、8eabf96，合并至 main fcc55ad |
+| B | 需求、用例、关系模型、固定统计样本、测试与报告汇总 | qiren 的 7316707、5b253ee 和当前工作区 |
+| C | 四角色原型、接口客户端及前端回归 | feature/frontend-c 的 74938da |
+
+三人姓名、学号、评审次数和贡献比例以小组确认的记录填写。
+
+## 回顾与 AI 使用
+
+项目先以固定样本校准日期、单位和异常状态，再建立验收断言。早期文档与分支中的令牌和指标枚举已有交接说明，调试时仍应对照正式接口及页面结果。WorkBuddy 用于早期需求草拟，Codex 用于仓库核对、补充回归与汇总。提交前依据实际运行结果和小组审查修订。
+
+## 参考材料
+
+- 《软件系统开发实践》项目实践指导书（2026 版）
+- 项目分工、接口约定、需求与数据库设计说明
+- A、C 分支的后端接入说明、前端启动说明与测试源码
