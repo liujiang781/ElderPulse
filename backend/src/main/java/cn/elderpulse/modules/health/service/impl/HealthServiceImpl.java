@@ -6,8 +6,8 @@ import cn.elderpulse.common.PageResult;
 import cn.elderpulse.modules.chat.service.Inbox;
 import cn.elderpulse.modules.health.domain.HealthRules;
 import cn.elderpulse.modules.health.domain.HealthRules.*;
-import cn.elderpulse.modules.health.domain.Measurement;
-import cn.elderpulse.modules.health.domain.Measurement.*;
+import java.util.Set;
+
 import cn.elderpulse.modules.health.model.request.ArchiveRequest;
 import cn.elderpulse.modules.health.model.request.HealthRecordCreateRequest;
 import cn.elderpulse.modules.health.model.request.ThresholdRequest;
@@ -120,47 +120,30 @@ public class HealthServiceImpl implements HealthService {
         if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "预警不存在或已处理");
     }
 
-    // 前端及数据库使用指标字典编码，复用已有规则前先转成领域枚举。
-    private Metric domainMetric(String code) {
-        return switch (code) {
-            case "SYS_BP" -> Metric.SYSTOLIC;
-            case "DIA_BP" -> Metric.DIASTOLIC;
-            case "GLU" -> Metric.GLUCOSE;
-            case "HR" -> Metric.HEART_RATE;
-            case "WEIGHT" -> Metric.WEIGHT;
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "暂不支持此指标");
-        };
-    }
+    private static final Set<String> SUPPORTED_METRICS = Set.of("SYS_BP", "DIA_BP", "GLU", "HR", "WEIGHT");
 
     @Transactional
     @Override
     public RecordSavedResponse record(long elder, HealthRecordCreateRequest body) {
-        // 串行化同一老人并发提交的去重检查，防止两个来源同时插入且都未收到提示。
+        var time = body.measuredAt().atZoneSameInstant(ZONE).toLocalDateTime().withNano(0);
+        long actor = StpUtil.getLoginIdAsLong();
+        // 先锁定再读，避免等待锁前就建立旧的 MySQL 一致性读快照。
         if (users.lockElder(elder) == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         Role role = guard.requireElderAccess(elder);
-        var m = metrics.active(body.metric());
+        var context = records.recordContext(elder, body.metric(), time.minusMinutes(1), time.plusMinutes(1));
+        if (context == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "指标不存在或已停用");
+        if (!SUPPORTED_METRICS.contains(context.metricCode()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "暂不支持此指标");
         var value = body.value();
-        if (!m.getUnit().equals(body.unit()) || (m.getInputMin()!=null && value.compareTo(m.getInputMin())<0)
-                || (m.getInputMax()!=null && value.compareTo(m.getInputMax())>0)) {
+        if (!context.unit().equals(body.unit()) || (context.inputMin() != null && value.compareTo(context.inputMin()) < 0)
+                || (context.inputMax() != null && value.compareTo(context.inputMax()) > 0)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "单位或数值超出指标字典规定");
         }
-        var time = body.measuredAt().atZoneSameInstant(ZONE).toLocalDateTime().withNano(0);
-        Metric metric = domainMetric(m.getMetricCode());
-        var incoming = new Measurement(elder, metric, value, time.atZone(ZONE).toOffsetDateTime(), Source.valueOf(role.name()));
-        var nearby = records.selectList(Wrappers.<HealthRecord>lambdaQuery()
-                .eq(HealthRecord::getElderUserId, elder).eq(HealthRecord::getMetricId, m.getMetricId())
-                .between(HealthRecord::getMeasuredAt, time.minusMinutes(1), time.plusMinutes(1)))
-                .stream().map(row -> new Measurement(elder, metric, row.getMetricValue(),
-                        row.getMeasuredAt().atZone(ZONE).toOffsetDateTime(), Source.valueOf(row.getSource()))).toList();
-        Match match = HealthRules.compare(incoming, nearby, Duration.ofMinutes(1));
-        if (match!=Match.NEW && !body.confirmDuplicate()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, match==Match.CONFLICT?"相近测量值冲突":"疑似重复测量");
+        Match match = context.match(value);
+        if (match != Match.NEW && !body.confirmDuplicate()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, match == Match.CONFLICT ? "相近测量值冲突" : "疑似重复测量");
         }
-
-        var config = thresholds.selectOne(Wrappers.<ThresholdConfig>lambdaQuery()
-                .eq(ThresholdConfig::getElderUserId, elder).eq(ThresholdConfig::getMetricId, m.getMetricId()));
-        Range range = config == null ? null : new Range(config.getLowerLimit(), config.getUpperLimit());
-        Alert assessment = HealthRules.evaluate(value, range, null);
+        Alert assessment = HealthRules.evaluate(value, context.range(), null);
         // 未设置阈值时保留 NULL，避免把未评估的测量记为正常。
         Boolean abnormal = switch (assessment) {
             case UNASSESSED -> null;
@@ -170,18 +153,18 @@ public class HealthServiceImpl implements HealthService {
         // 测量、预警、站内通知要么一起写入，要么一起回滚。
         var record = new HealthRecord();
         record.setElderUserId(elder);
-        record.setMetricId(m.getMetricId());
+        record.setMetricId(context.metricId());
         record.setMetricValue(value);
         record.setMeasuredAt(time);
         record.setSource(role.name());
-        record.setEnteredBy(StpUtil.getLoginIdAsLong());
+        record.setEnteredBy(actor);
         record.setIsAbnormal(abnormal);
         records.insert(record);
         if (Boolean.TRUE.equals(abnormal)) {
             var alert = new AlertRecord();
             alert.setRecordId(record.getRecordId());
             alert.setElderUserId(elder);
-            alert.setMetricId(m.getMetricId());
+            alert.setMetricId(context.metricId());
             alert.setMetricValue(value);
             alert.setAlertType(assessment == Alert.LOW ? "BELOW_LOWER" : "ABOVE_UPPER");
             alerts.insert(alert);
