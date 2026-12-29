@@ -35,7 +35,11 @@ export const layout=`
 <svg viewBox="0 0 1440 540" preserveAspectRatio="none" class="pulseArt" aria-hidden="true">
 <defs><linearGradient id="pulseLight"><stop stop-color="var(--hill)"/><stop offset=".38" stop-color="var(--accent)"/><stop offset=".74" stop-color="var(--sky)"/><stop offset="1" stop-color="white"/></linearGradient></defs>
 <g fill="none" stroke="url(#pulseLight)">
-<path v-for="i in 36" :key="i" :opacity=".09+i*.006" :d="'M-5 '+(220+i*4)+' C190 '+(410-i*6)+' 265 '+(126+i*8)+' 440 '+(265+i*2)+' S700 '+(370-i*7)+' 825 '+(202+i*3)+' S1200 430 1450 '+(164+i*6)"/>
+<g class="pulseSwell">
+<g class="pulseFlow" stroke="color-mix(in srgb,var(--accent) 70%,var(--hill))">
+<path v-for="i in 36" :key="i" :opacity=".085+i*.005" :d="'M'+(-960+i*2)+' 288 '+('c160 '+(100-i*5.6)+' 320 '+(100-i*5.6)+' 480 0 s320 '+(i*5.6-100)+' 480 0 ').repeat(3)"/>
+</g>
+</g>
 <path d="M0 304 C120 316 146 272 250 272 H310 Q330 272 342 250 T376 272 H401 L424 319 461 134 501 373 532 257 546 272 H570 C620 272 613 211 670 238 S770 292 850 255 S1180 190 1440 312" stroke-width="3" stroke-linejoin="round"/>
 </g></svg>
 <div class="welcomeTitle"><h1>颐脉</h1><p>社区智慧养老健康监测平台</p></div>
