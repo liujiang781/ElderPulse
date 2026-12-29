@@ -21,9 +21,8 @@ export const layout=`
 <feDisplacementMap in="SourceGraphic" in2="scatter" :scale="grit*0.85" xChannelSelector="R" yChannelSelector="G"/>
 </filter></defs></svg>
 <template v-if="finish==='classic'"><div class="scene" v-html="scene"></div></template>
-<div v-else-if="admin||doctor" :key="appearance" class="bits" v-bits="[appearance,...theme.slice(1,4)].join('|')" aria-hidden="true"><canvas></canvas></div>
+<div v-else-if="admin||doctor||finish==='butter'" :key="appearance" class="bits" v-bits="[appearance,theme[1],theme[2],theme[finish==='butter'?4:3],theme[11],theme[9]?theme[10]:''].join('|')" aria-hidden="true"><canvas></canvas></div>
 <div v-else-if="finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
-<div v-if="finish==='butter'" class="halos" aria-hidden="true"><i v-for="n in 36" :style="haloStyle(n)"></i></div>
 <header><div class="brand"><ico n="logo"/>颐脉 <b>ElderPulse</b></div>
 <div class="row">
 
@@ -108,8 +107,14 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div v-if="panel" :class="panel==='theme'?'floating':'shade'" @click.self="close">
 <div class="glass modal" role="dialog" aria-modal="true">
 <div class="between"><h2>{{({theme:'调色台',notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
-<template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="row swatches" v-if="appearance!=='FAMILY'"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
+<template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="paletteModes" v-if="doctor||appearance==='FAMILY'">
+<button type="button" v-for="mode in [false,true]" :aria-pressed="!!theme[9]===mode" @click="theme[9]=mode">
+<i :style="{background:'linear-gradient(115deg,'+(doctor?theme[2]:theme[4])+', '+(doctor?theme[3]:theme[11])+(mode?', '+theme[10]:'')+')'}"></i>
+{{mode?(doctor?'加浅紫':'加雾蓝'):'双色'}}</button></div>
+<div class="row swatches" v-if="appearance!=='FAMILY'"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
 <label class="entry" v-for="(l,i) in labels">{{themeLabels[i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
+<label class="entry" v-if="appearance==='FAMILY'">点缀橘红<span>{{theme[11]}}　<input type="color" v-model="theme[11]"></span></label>
+<label class="entry" v-if="theme[9]">第三色<span>{{theme[10]}}　<input type="color" v-model="theme[10]"></span></label>
 <template v-if="theme"><label>{{admin?'底板浓度':'玻璃白度'}} · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
 <label>模糊程度 · {{theme[7]}} px<input type="range" min="0" max="48" v-model="theme[7]"></label>
 <label>折射强度 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>

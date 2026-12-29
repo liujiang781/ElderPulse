@@ -47,9 +47,5 @@ const dateField={
  </span></span>`
 }
 export function installSurface(app){
- app.config.globalProperties.haloStyle=n=>({
-  left:n*37%101+'%',top:n*71%103+'%',width:(n%4===0?96+n*7%160:4+n*11%24)+'px',
-  animationDuration:26+n%17+'s',animationDelay:-n*2+'s'
- })
  app.component('date-field',dateField)
 }

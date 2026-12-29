@@ -1,5 +1,5 @@
 /* React Bits • https://github.com/DavidHDev/react-bits
-Vue adapter for the PixelBlast and Scanner rendering engines.
+Vue adapter for the PixelBlast, Grainient and Scanner rendering engines.
 MIT + Commons Clause License Condition v1.0
 
 Copyright (c) 2026 David Haz
@@ -1463,16 +1463,178 @@ export const bitsLayer={
  unmounted(el){el.stopBits?.()}
 }
 function startBits(el,value){
- const [role,sky,glint,shade]=value.split('|')
+ const [role,sky,glint,shade,orange,third]=value.split('|')
  const canvas=el.querySelector('canvas')
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches
- el.dataset.effect=role==='ADMIN'?'pixel':'scanner'
+ el.dataset.effect=role==='FAMILY'?'grainient':role==='ADMIN'?'pixel':'scanner'
  const options={dpr:Math.min(devicePixelRatio,1.35),intro:false}
  let stop
  if(!still)try{
- stop=role==='ADMIN'?mountPixelBlast(el,canvas,{...options,pixelSize:4,patternScale:2.8,patternDensity:1.16,color:sky,accentColor:glint,speed:.38,edgeFade:.12,glow:.52,twinkle:.29,autoRipple:0.09,variation:3})
+ stop=role==='FAMILY'?mountGrainient(canvas,sky,glint,shade,orange,third):role==='ADMIN'?mountPixelBlast(el,canvas,{...options,pixelSize:4,patternScale:2.8,patternDensity:1.16,color:sky,accentColor:glint,speed:.38,edgeFade:.12,glow:.52,twinkle:.29,autoRipple:0.09,variation:3})
  :mountScanner(el,canvas,{...options,lightMode:true,color1:sky,color2:shade,color3:glint,speed:.27,scanDirection:'horizontal',sweepSpeed:.14,bandDensity:9,ripple:.14,lineWidth:1.4,scanlineIntensity:.1,vignette:.08,grain:false,glow:.35,opacity:.84})
  }catch(e){console.warn('React Bits fallback',e)}
  el.classList.toggle('still',!stop)
  el.stopBits=()=>{stop?.();stop=null}
+}
+
+// Adapted from React Bits Grainient.jsx. Single pass, three soft pools with local pointer displacement.
+function mountGrainient(canvas,base,glow,amber,orange,third){
+const VERTEX = `#version 300 es
+out vec2 vUv;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const FIELD = `#version 300 es
+precision highp float;
+uniform float uAspect,uTime;
+uniform vec3 uBase,uGlow,uAmber,uOrange,uThird,uCursor;
+in vec2 vUv;
+out vec4 outColor;
+vec2 hash2(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.xx + q.yz) * q.zy) * 2.0 - 1.0;
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  float a = dot(hash2(i), f);
+  float b = dot(hash2(i + vec2(1.0, 0.0)), f - vec2(1.0, 0.0));
+  float c = dot(hash2(i + vec2(0.0, 1.0)), f - vec2(0.0, 1.0));
+  float d = dot(hash2(i + vec2(1.0, 1.0)), f - vec2(1.0, 1.0));
+  return 0.5 + 0.5 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+vec2 drift(vec2 p, float t) {
+  vec2 w1 = vec2(
+    noise(p * 0.85 + vec2(t * 0.11, t * 0.07)),
+    noise(p * 0.85 + vec2(4.1, 1.7) - vec2(t * 0.08, t * 0.12))
+  );
+  vec2 w2 = vec2(
+    noise(p * 1.55 + w1 * 1.8 + vec2(1.3, 7.1) + t * 0.05),
+    noise(p * 1.55 + w1 * 1.8 + vec2(6.4, 2.2) - t * 0.06)
+  );
+  return (w1 - 0.5) * 1.1 + (w2 - 0.5) * 0.55;
+}
+
+float hash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
+
+
+float pool(vec2 p,vec2 center,float radius,float phase){
+ vec2 delta=(p-center)*vec2(uAspect,1.)+0.048*vec2(sin(uTime*.73+phase),cos(uTime*.55+phase));
+ return exp(-dot(delta,delta)/(radius*radius));
+}
+void main(){
+ vec2 uv=vUv+.17*drift(vUv*vec2(uAspect,1.)*2.45+vec2(2.7,1.3),uTime);
+ vec2 d=vUv-uCursor.xy;
+ vec2 dist=d*vec2(uAspect,1.);
+ uv-=d*.66*uCursor.z*exp(-dot(dist,dist)/.054);
+ float left=pool(uv,vec2(.11,.26),.31,1.);
+ float top=pool(uv,vec2(.71,.90),.32,2.);
+ float lower=pool(uv,vec2(.83,.14),.255,4.);
+ float warm=top+lower;
+ vec3 color=mix(uBase,uGlow,smoothstep(.0,.68,warm));
+ color=mix(color,uAmber,.56*smoothstep(.26,1.12,warm));
+ color=mix(color,uThird,.60*smoothstep(.02,1.,left));
+ // Warm the shoulders of the glow, leaving the yellow center untouched.
+ float fringe=smoothstep(.035,.36,warm)*(1.-smoothstep(.36,.84,warm));
+ color=mix(color,uOrange,fringe*mix(.14,.32,smoothstep(.02,.3,lower)));
+ vec2 pixel=gl_FragCoord.xy;
+ float grain=hash(pixel)+hash(pixel+7.13)-1.;
+ float luma=dot(color,vec3(.2126,.7152,.0722));
+ color+=grain*.045*(.45+2.2*luma*(1.-luma));
+ outColor=vec4(clamp(color,0.,1.),1.);
+}`;
+const compile = (gl, type, source) => {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  gl.deleteShader(shader);
+  return null;
+};
+
+const link = (gl, fragmentSource) => {
+  const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
+  const program = gl.createProgram();
+  if (!vertex || !fragment || !program) return null;
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    return null;
+  }
+  const uniforms = {};
+  const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < count; i++) {
+    const info = gl.getActiveUniform(program, i);
+    if (!info) continue;
+    const name = info.name.replace(/\[0\]$/, '');
+    uniforms[name] = gl.getUniformLocation(program, name);
+  }
+  return { program, uniforms };
+};
+
+
+ const gl=canvas.getContext('webgl2',{alpha:false,antialias:false})
+ if(!gl)return
+ const pipeline=link(gl,FIELD)
+ if(!pipeline)return
+ const {program,uniforms:u}=pipeline
+ gl.useProgram(program)
+ for(const [key,color] of Object.entries({uBase:base,uGlow:glow,uAmber:amber,uOrange:orange,uThird:third||amber})){
+  gl.uniform3fv(u[key],color.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255))
+ }
+ let frame,last=-100,x=.5,y=.5,tx=x,ty=y,strength=0,active=false
+ function move(e){
+  if(e.pointerType==='touch')return
+  tx=e.clientX/innerWidth;ty=1-e.clientY/innerHeight
+  if(strength<.02){x=tx;y=ty}
+  active=true
+ }
+ function leave(){active=false}
+ window.addEventListener('pointermove',move,{passive:true})
+ window.addEventListener('blur',leave)
+ document.documentElement.addEventListener('pointerleave',leave)
+ function render(t){
+  frame=requestAnimationFrame(render)
+  const dt=Math.min(100,t-last)
+  if(dt<(strength>.02||active?30:48))return
+  last=t
+  const k=1-Math.exp(-dt/100)
+  x+=(tx-x)*k;y+=(ty-y)*k
+  strength+=((active?1:0)-strength)*(1-Math.exp(-dt/(active?160:360)))
+  gl.uniform3f(u.uCursor,x,y,strength)
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  if(!w||!h)return
+  if(canvas.width!==w||canvas.height!==h){
+   canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)
+  }
+  gl.uniform1f(u.uAspect,w/h)
+  gl.uniform1f(u.uTime,t*.00018)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+ }
+ render(performance.now())
+ return ()=>{
+  cancelAnimationFrame(frame)
+  window.removeEventListener('pointermove',move)
+  window.removeEventListener('blur',leave)
+  document.documentElement.removeEventListener('pointerleave',leave)
+  gl.deleteProgram(program)
+  if(!canvas.isConnected)gl.getExtension('WEBGL_lose_context')?.loseContext()
+ }
 }

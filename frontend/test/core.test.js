@@ -41,3 +41,21 @@ test('退出后舍弃延迟响应',async()=>{
  const api=client(()=>{},async()=>reply({accessToken:'fake',expiresIn:60}))
  const p=api.login('abc','mock');api.clear();await assert.rejects(p,/会话已变更/)
 })
+
+test('会话历史、发信、上传及下载均指定当前老人',async()=>{
+ const calls=[]
+ const api=client(()=>{},async(url,opt)=>{
+  calls.push([url,opt.body])
+  return reply({accessToken:'fake',expiresIn:60})
+ })
+ await api.login('demo','test')
+ assert.equal(api.historyPath('5','3'),'/conversations/5/messages?elderId=3')
+ await api.message('5','TEXT','收到','3')
+ await api.upload('5',new Blob(['test']),'3')
+ await api.attachment('9','5','3')
+ assert.equal(calls[1][0],'/api/conversations/5/messages?elderId=3')
+ assert.equal(calls[2][1].get('elderId'),'3')
+ assert.equal(calls[2][1].get('conversationId'),'5')
+ assert.equal(calls[3][0],'/api/attachments/9?conversationId=5&elderId=3')
+ assert.throws(()=>api.historyPath('5',''),/编号/)
+})

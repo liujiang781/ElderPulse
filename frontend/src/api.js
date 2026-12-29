@@ -46,12 +46,15 @@ export function client(expired=()=>{},send=fetch){
   alerts:(e,page=1)=>request(elder(e)+'/alerts'+query({page,size:20})),
   stats:(e,metric,start,end)=>request(elder(e)+'/stats'+query({metric,start,end})),
   report:(e,{start,end,advice,recipientId})=>request(elder(e)+'/reports','POST',{start,end,advice,recipientId}),
-  upload:(conversationId,file)=>{
+  historyPath:(peer,e)=>'/conversations/'+id(peer)+'/messages?elderId='+id(e),
+  attachment:(attachmentId,peer,e)=>request('/attachments/'+id(attachmentId)+'?conversationId='+id(peer)+'&elderId='+id(e)),
+  upload:(conversationId,file,e)=>{
+    id(e);id(conversationId)
     const body=new FormData()
-    body.append('conversationId',conversationId);body.append('file',file)
+    body.append('conversationId',conversationId);body.append('elderId',e);body.append('file',file)
     return request('/attachments','POST',body)
   },
-  message:(c,type,payload)=>request('/conversations/'+id(c)+'/messages','POST',
+  message:(c,type,payload,e)=>request('/conversations/'+id(c)+'/messages?elderId='+id(e),'POST',
     type==='TEXT'?{type,text:payload}:{type,attachmentId:payload})
  }
 }
