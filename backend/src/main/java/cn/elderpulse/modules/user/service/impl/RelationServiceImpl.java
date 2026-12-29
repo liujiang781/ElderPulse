@@ -88,11 +88,13 @@ public class RelationServiceImpl implements RelationService {
         return new BindingResponse((doctor?"D-":"F-")+id, true);
     }
 
+    @Transactional
     @Override
     public RelationStatusResponse unbind(long elder, String relation) {
         guard.requireRole(Role.ADMIN);
         if (!relation.matches("[DF]-[1-9][0-9]{0,17}")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         long id = Long.parseLong(relation.substring(2));
+        if (users.lockElder(elder) == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         int changed = relation.startsWith("D-")
                 ? doctors.update(null, Wrappers.<DoctorElder>lambdaUpdate()
                     .eq(DoctorElder::getAssignmentId, id).eq(DoctorElder::getElderUserId, elder)
