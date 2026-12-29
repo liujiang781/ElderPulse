@@ -40,7 +40,11 @@ SOURCE verify-demo.sql;
 
 以连接到各自电脑上的数据库为例，在本机或 IDE 中配置 `DB_URL=jdbc:mysql://127.0.0.1:3306/elder_pulse?serverTimezone=Asia/Shanghai`、`DB_USER` 与 `DB_PASSWORD`。请区分 MySQL 连接账号和网页演示账号。后者见 [seed.sql](seed.sql)。
 
+<<<<<<< HEAD
 当前后端若仍在公共配置中排除 `DataSourceAutoConfiguration`，可仅在本机启动进程中设置 `SPRING_APPLICATION_JSON` 的值为 `{"spring":{"autoconfigure":{"exclude":[]}}}`，再启动。已有该环境变量时将该设置合并进去。该临时设置对应 [测试报告](../docs/05-系统测试报告.md) 的 BE-01。
+=======
+使用包含后端修复 `02651b6` 的版本启动。仅非 mysql 环境排除数据源自动配置，业务联调无需用 SPRING_APPLICATION_JSON 清空排除项。旧版 BE-01 的临时设置可撤下，保留其他应用配置。详见[后端接入说明](../docs/后端接入说明.md)。
+>>>>>>> origin/main
 
 构建后从仓库根目录启动。业务接口可在 `http://127.0.0.1:8080/swagger-ui/index.html` 验证。
 

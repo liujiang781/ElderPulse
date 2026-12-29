@@ -21,6 +21,4 @@ public interface UserMapper extends BaseMapper<UserAccount> {
     boolean boundFamily(@Param("user") long user, @Param("elder") long elder);
 
     boolean assignedDoctor(@Param("user") long user, @Param("elder") long elder);
-
-    boolean sharedElder(@Param("doctor") long doctor, @Param("family") long family);
 }

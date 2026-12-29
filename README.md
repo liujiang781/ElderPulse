@@ -38,3 +38,17 @@ java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=dev,demo
 
 - backend 为 Spring Boot 后端，构建产物和测试报告位于本地 backend/target。
 - sql 为建库及样例数据脚本。按[后端接入说明](docs/后端接入说明.md)启用 mysql 进行业务联调。docs 存放课程计划、需求与设计材料。
+
+## Word 与 Markdown 文档同步
+
+- 需求规格说明书 · [Word](docs/《社区智慧养老健康监测平台》需求规格说明书.docx) · [Markdown](docs/《社区智慧养老健康监测平台》需求规格说明书.md)
+- 六章技术报告 · [Word](docs/颐脉ElderPulse-六章技术报告.docx) · [Markdown](docs/颐脉ElderPulse-六章技术报告.md)
+
+内容或插图变更时，先更新对应 Word 文件，再用 Python 3.10+ 和 Pandoc 3.13 从仓库根目录运行：
+
+```text
+python docs/sync_word_markdown.py
+python docs/sync_word_markdown.py --check
+```
+
+脚本按 Word 中的位置放置 Markdown 插图，重建目录链接，并把图片保存到 `docs/figures`。检查通过后，将两种格式与变动的图片一并提交。Word 中的分页、字体和尺寸由 Word 文件保存。

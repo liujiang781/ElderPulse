@@ -8,6 +8,4 @@ public interface AccessDirectory {
     boolean ownsProfile(long userId, long elderId);
     boolean isBoundFamily(long userId, long elderId);
     boolean isAssignedDoctor(long userId, long elderId);
-    // 既要属于会话，也要与该会话对应的老人保持有效关系。
-    boolean canUseConversation(long userId, long conversationId);
 }
