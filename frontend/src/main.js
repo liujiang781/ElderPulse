@@ -50,7 +50,7 @@ function fresh(){
 let seq=0,timer,rec,limitTimer
 const empty=()=>({items:[],users:[],profiles:{},alerts:[],reports:[],notices:[],msgs:[],notes:[],limits:{}})
 const app=createApp({
- data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes()},page:'home',panel:'',live:false,busy:false,uid:'5',account:null,db:cached(dataKey,fresh),eid:'3',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
+ data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes()},page:'home',panel:'',live:false,busy:false,uid:location.protocol==='file:'?'5':'',account:null,db:location.protocol==='file:'?cached(dataKey,fresh):empty(),eid:'',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
  computed:{
  finish(){return ({ELDER:'classic',DOCTOR:'mint',ADMIN:'midnight',FAMILY:'butter'})[this.appearance]||'frost'},
  themeLabels(){return ({ADMIN:['像素','波纹','底色','强调色','文字'],DOCTOR:['扫描线','薄荷绿','点缀粉','强调色','文字'],FAMILY:['底色','选中背景','次要色','主色黄','文字']})[this.appearance]||this.labels},
@@ -84,7 +84,7 @@ const app=createApp({
  css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--third':this.theme[9]?this.theme[10]:(this.doctor?"transparent":accent),'--orange':this.theme[11]||accent,'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
  watch:{finishes:{deep:true,handler(v){try{localStorage.setItem('ep-finish-1',JSON.stringify(v))}catch{}}},themes:{deep:true,handler(v){try{localStorage.setItem(themeKey,JSON.stringify(v))}catch{}}}},
- mounted(){if(!this.user)this.uid='3';this.select();document.addEventListener('pointermove',e=>{const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
+ mounted(){if(location.protocol==='file:'){if(!this.user)this.uid='3';this.select()}document.addEventListener('pointermove',e=>{const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
  methods:{
  dateText,day,now,
  say(s){this.toast=s;clearTimeout(timer);timer=setTimeout(()=>this.toast='',3600)},
