@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: elderpulse
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+server:
+  address: "127.0.0.1"
+  port: 8080
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+elderpulse:
+  origins: "http://localhost:5173,http://127.0.0.1:5173"
+  upload-dir: "${UPLOAD_DIR:./uploads}"
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  is-read-cookie: false
+  is-read-body: false
+  timeout: 7200
+  is-share: false
+
+---
+# 只有非 MySQL 环境跳过数据源，避免 demo 启动时要求数据库凭据。
+spring:
+  config:
+    activate:
+      on-profile: "!mysql"
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration

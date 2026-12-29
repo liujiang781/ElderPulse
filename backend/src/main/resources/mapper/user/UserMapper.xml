@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.user.mapper.UserMapper">
+    <select id="elders" resultType="cn.elderpulse.modules.user.model.response.ElderResponse">
+        select cast(e.user_id as char) elderId,e.real_name displayName from sys_user e
+        where e.status=1 and e.role='ELDER' and (e.user_id=#{user}
+        or exists(select 1 from family_binding where family_user_id=#{user} and elder_user_id=e.user_id and status=1)
+        or exists(select 1 from doctor_elder where doctor_user_id=#{user} and elder_user_id=e.user_id and status=1))
+        order by e.user_id
+    </select>
+
+    <select id="relations" resultType="cn.elderpulse.modules.user.model.response.RelationResponse">
+        select concat('F-',binding_id) relationId,cast(family_user_id as char) userId,'FAMILY' type
+        from family_binding where elder_user_id=#{elder} and status=1
+        union all
+        select concat('D-',assignment_id),cast(doctor_user_id as char),'DOCTOR'
+        from doctor_elder where elder_user_id=#{elder} and status=1
+    </select>
+
+    <select id="lockElder" resultType="java.lang.Long">
+        select user_id from sys_user where user_id=#{elder} and role='ELDER' and status=1 for update
+    </select>
+
+    <select id="boundFamily" resultType="boolean">
+        select count(*) > 0 from family_binding r join sys_user u on u.user_id=r.elder_user_id
+        where r.family_user_id=#{user} and r.elder_user_id=#{elder} and r.status=1 and u.status=1
+    </select>
+
+    <select id="assignedDoctor" resultType="boolean">
+        select count(*) > 0 from doctor_elder r join sys_user u on u.user_id=r.elder_user_id
+        where r.doctor_user_id=#{user} and r.elder_user_id=#{elder} and r.status=1 and u.status=1
+    </select>
+</mapper>

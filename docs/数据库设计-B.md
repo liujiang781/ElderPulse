@@ -1,6 +1,6 @@
 # 颐脉 ElderPulse｜数据库设计说明（B）
 
-本文档是 B 在 D1 下午 T2 的交付物。依据《三人四天分工与验收计划》第 3 节排期和第 4 章技术报告分工，B 负责分析类图、E-R 图、关系模式、建表和样例 SQL，并维护数据库、样例数据和按时段统计的查询接口。
+本文档记录 B 的关系模型、建表、样例与 F07 统计 SQL。A 负责接口、数据访问和事务接入。
 
 配套文件：
 
@@ -8,6 +8,8 @@
 - `docs/figures/图2-2_分析类图.png`：分析类图，12 个实体类与 12 张表一一对应
 - `sql/schema.sql`：建库建表脚本
 - `sql/seed.sql`：样例数据脚本
+- `sql/statistics.sql`：趋势和汇总查询
+- `tests/database-check.sql`：固定样本核对
 - `docs/《社区智慧养老健康监测平台》需求规格说明书.docx`：表2-9 列出分析类的成员与职责
 
 ## 1. 数据库与约定
@@ -16,7 +18,7 @@
 
 命名规则如下。表名用小写英文加下划线。主键统一命名为 `表名缩写_id`。外键列用 `xxx_user_id` 或 `xxx_id`。时间列用 `created_at`、`updated_at`、`measured_at` 这类名字。
 
-单位只在 `metric_dict` 里定义。`health_record` 只存数值和 `metric_id`。这样三方录入的数据单位统一，也方便按指标统计。
+单位由 `metric_dict` 定义。后端根据指标校验单位，并按同一单位写入 `health_record`。本期数据库中的业务时间以北京时间存为 DATETIME，接口接收带偏移量的 ISO 8601 时间并先换算。数据库连接会话时区应设为 `+08:00`，供默认时间字段使用。
 
 状态字段用 `TINYINT` 或 `ENUM`。关系解除不删除行，只把 `status` 改为 0。这样能验证"解除关系后访问失效"，也保留历史痕迹。
 
@@ -24,11 +26,11 @@
 
 ## 2. E-R 图
 
-![图3-1 数据库E-R图](figures/图3-1_数据库ER图.png)
+![图3-6 数据库物理 E-R 图](figures/图3-1_数据库ER图.png)
 
-图3-1　数据库 E-R 图
+图3-6　数据库物理 E-R 图
 
-图中画了 10 个主要实体和 12 个联系。用户是中心实体。家庭绑定和医患负责都是用户与用户之间的多对多联系，在关系模式里各自落成一张关联表。老人健康档案与用户是一对一。健康数据记录与用户是一对多，与指标字典是多对一。阈值配置与指标字典是多对一。健康数据记录触发预警记录。用户生成并送达健康建议报告，用户收到站内通知，管理员发布公告，用户之间收发消息。
+图 3-6 按现有 DDL 绘制，列出 12 张表、主键、24 条外键和关键约束。家庭绑定和医患分配各使用一张关联表。老人账号至多对应一份健康档案，一条测量至多对应一条预警。图中同时标注了测量批次、聊天关联老人和草稿收件人约束。
 
 ## 3. 关系模式
 
@@ -58,7 +60,7 @@
 主键：指标ID。候选键：指标编码。
 
 **健康数据记录**（`health_record`）
-属性：记录ID，老人用户ID，指标ID，指标值，测量时间，来源，录入人，是否异常，创建时间。
+属性：记录ID，老人用户ID，指标ID，指标值，测量时间，测量批次，来源，录入人，是否异常，创建时间。
 主键：记录ID。
 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；录入人 → 用户.用户ID。
 
@@ -74,9 +76,9 @@
 外键：记录ID → 健康数据记录.记录ID；老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；处理人 → 用户.用户ID。
 
 **消息**（`chat_message`）
-属性：消息ID，发送人，接收人，消息类型，文字内容，附件地址，是否已读，创建时间。
+属性：消息ID，关联老人，发送人，接收人，消息类型，文字内容，附件引用，是否已读，创建时间。
 主键：消息ID。
-外键：发送人 → 用户.用户ID；接收人 → 用户.用户ID。
+外键包括关联老人、发送人、接收人，均指向用户主键。
 
 **健康建议报告**（`health_report`）
 属性：报告ID，老人用户ID，医生用户ID，统计起始日期，统计结束日期，摘要，建议，收件人，状态，创建时间，发送时间。
@@ -94,7 +96,7 @@
 主键：通知ID。
 外键：接收用户ID → 用户.用户ID。
 
-12 个关系都是第三范式。非主属性完全依赖主键，没有传递依赖。`health_record` 的 `is_abnormal` 是冗余字段，用来在列表页快速筛出异常数据。它由后端在提交时写入，并与 `alert_record` 保持一致。
+核心实体按职责拆表。`health_record.is_abnormal` 保存提交时的评估结果，`alert_record` 保存处置状态及触发快照。测量与预警写入应在同一事务中执行，避免评估标记与预警记录不一致。
 
 ## 4. 表清单
 
@@ -135,15 +137,15 @@
 
 **metric_dict**：`metric_code` 唯一。`input_min` 与 `input_max` 给出合法输入范围，用来拦截非法值。
 
-**health_record**：`source` 取 ELDER、FAMILY、DOCTOR、DEVICE 四种值，分别对应老人自录、家属代录、医生补录、设备接入（预留）。`entered_by` 单独存录入人。`measured_at` 存测量时间，与 `created_at` 分开。联合索引 `idx_elder_metric_time (elder_user_id, metric_id, measured_at)` 支撑按时段统计。
+**health_record** 的 `source` 和 `entered_by` 由服务端确定。`measured_at` 记录测量时刻。本期人工分项录入可将 `batch_id` 留空。该字段预留给同次血压的两条明细，`uk_batch_metric` 保证同一批次内同一指标只出现一次。`is_abnormal` 的 1、0、NULL 分别表示异常、正常、未评估。`idx_elder_metric_time` 支撑按老人、指标及时间检索。
 
 **threshold_config**：`（elder_user_id, metric_id）` 唯一。CHECK 约束 `lower_limit <= upper_limit`。上下限允许相等。
 
 **alert_record**：`record_id` 唯一，保证一条数据记录最多生成一条预警。`alert_type` 取 BELOW_LOWER 或 ABOVE_UPPER。`status` 取 PENDING 或 HANDLED。
 
-**chat_message**：`content_type` 取 TEXT、IMAGE、VOICE。`attachment_url` 存附件地址。索引 `idx_pair_time (sender_id, receiver_id, created_at)` 支撑历史记录查询。会话权限不在表里冗余存放，由后端按 `doctor_elder` 和 `family_binding` 校验。
+**chat_message** 以关联老人及收发双方定位会话上下文。后端从持久化会话关系确定老人，按当前的医患分配和家庭绑定校验双方，再查询历史或下载附件。`attachment_url` 预留受鉴权的附件引用。种子库中的媒体占位行无文件，只用于类型展示。真实会话 ID 和附件元数据由 A 与 B 确认后接入。
 
-**health_report**：`period_start` 与 `period_end` 是 DATE 类型。CHECK 约束保证起始日期不晚于结束日期。`status` 取 DRAFT 或 SENT。`receiver_id` 指定收件人。
+**health_report** 的 `period_start` 与 `period_end` 是含两端日期的业务区间。CHECK 约束检查日期顺序及发送必填字段。DRAFT 可暂缺收件人。SENT 必须填写收件人和发送时间，收件人范围由后端在发送时校验。
 
 **announcement**：`status` 取 PUBLISHED 或 WITHDRAWN。撤下不改正文，只改状态。
 
@@ -153,7 +155,7 @@
 
 本期不建视图，不写存储过程，不写触发器。原因和替代实现如下。
 
-**视图**：系统按对象鉴权，同一张表对不同角色返回的行不同。视图无法带上 JWT 里的用户身份，也挡不住越权读取。替代实现是后端在 /api 接口里按 `doctor_elder` 和 `family_binding` 拼查询条件，再由 MyBatis-Plus 执行。
+**视图** 适合固定投影。角色、对象归属和关系状态随请求变化，后端按会话和 `doctor_elder`、`family_binding` 限定查询范围，再由 MyBatis-Plus 执行。
 
 **存储过程**：异常预警、时段统计和报告送达都包含业务判断。放进存储过程会让逻辑分散在数据库和后端两处，调试和单测都变难。替代实现是 Spring Boot 服务层方法，配 JUnit 单元测试。
 
@@ -196,8 +198,14 @@
 
 ## 8. 与接口约定的关系
 
-后端接口统一加 /api 前缀，用 JWT 做身份认证。B 另外负责按时段统计的查询接口，入参是老人编号、指标和起止日期，出参是趋势序列、均值和异常次数。该接口直接查 `health_record` 的 `idx_elder_metric_time` 索引和 `alert_record` 的 `idx_elder_status` 索引。接口定稿由 A、B、C 在 T2 交接时完成。
+接口用 `Authorization: Bearer` 携带令牌。A 分支现用 Sa-Token 内存会话。老人编号对应 `sys_user.user_id` 的 ELDER 账号，档案主键为独立的 `profile_id`，操作人由会话得到并映射到 `entered_by`。数据库指标 `SYS_BP`、`DIA_BP`、`GLU`、`HR`、`WEIGHT` 与 A 的预览枚举 `SYSTOLIC`、`DIASTOLIC`、`GLUCOSE`、`HEART_RATE`、`WEIGHT` 对应。正式 API 指标编码以联调确认的契约为准。
+
+A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别读取趋势和聚合。时间使用 `[start, end)`，趋势以时间和记录 ID 一起排序。聚合使用测量提交时的异常标记，均值保留两位小数，空集返回空趋势、0 条、均值 NULL、0 次异常。含 12 月 20 日至 25 日的查询将结束时间设为 26 日 00:00。
 
 ## 9. 运行顺序
 
-先执行 `sql/schema.sql`，再执行 `sql/seed.sql`。两个脚本都是 MySQL 8 语法。脚本用 `CREATE DATABASE IF NOT EXISTS` 和显式 `user_id`，重复执行 `schema.sql` 前需要先删库或清表。演示环境重建时按这个顺序执行。
+在独立空库环境上依次导入 `sql/schema.sql`、`sql/seed.sql`，然后运行 `sql/statistics.sql` 和 `tests/database-check.sql`。导入与查询均使用 UTF-8。初始化脚本面向新库，种子数据作为一个事务导入并使用固定主键。已有演示库应先备份，再由数据负责人决定迁移或使用新的隔离实例。
+
+## 10. Workbench 核对记录
+
+在 MySQL Workbench 8.0 通过本机回环连接 MySQL 8.0.46 的只读样例副本。用 `information_schema` 核对 12 张表、24 条外键。结果网格显示 13 条测量、4 条预警、3 条未评估测量、2 条共用批次号的测量、5 条有关联老人的消息，以及 1 份无收件人的草稿。老人 3 的收缩压在 2026-12-20 至 2026-12-26 的半开区间内有 6 条，均值 126.83 mmHg，异常 2 次。

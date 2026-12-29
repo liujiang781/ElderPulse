@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.chat.mapper.NotificationMapper">
+    <select id="inbox" resultType="cn.elderpulse.modules.chat.model.response.NotificationResponse">
+        select cast(notification_id as char) notificationId,title,biz_type bizType,cast(biz_id as char) bizId,
+        is_read isRead,created_at createdAt from notification where user_id=#{user}
+        order by notification_id desc
+    </select>
+</mapper>

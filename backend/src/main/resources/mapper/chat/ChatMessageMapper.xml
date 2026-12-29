@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.chat.mapper.ChatMessageMapper">
+    <select id="history" resultType="cn.elderpulse.modules.chat.model.response.MessageResponse">
+        select cast(message_id as char) messageId,cast(sender_id as char) senderId,
+        cast(receiver_id as char) receiverId,content_type type,content text,attachment_url attachmentId,created_at createdAt
+        from chat_message
+        where elder_user_id=#{elder}
+          and ((sender_id=#{me} and receiver_id=#{peer}) or (receiver_id=#{me} and sender_id=#{peer}))
+        order by message_id desc
+    </select>
+</mapper>

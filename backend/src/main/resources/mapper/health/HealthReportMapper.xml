@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.elderpulse.modules.health.mapper.HealthReportMapper">
+    <select id="visible" resultType="cn.elderpulse.modules.health.model.response.ReportResponse">
+        select cast(report_id as char) reportId,period_start startDate,period_end endDate,summary,
+        suggestion advice,status,cast(receiver_id as char) recipientId,sent_at sentAt
+        from health_report where elder_user_id=#{elder} and status='SENT'
+        <if test="!doctor">and receiver_id=#{user}</if>
+        order by report_id desc
+    </select>
+</mapper>
