@@ -16,14 +16,17 @@ const dateText=x=>String(x||'').replace('T',' ').slice(0,16)
 const dataKey='ep-local-2',themeKey='ep-role-colors-4'
 const defaults={ELDER:0,FAMILY:1,DOCTOR:2,ADMIN:3,LOGIN:4}
 const workColors={
-ADMIN:['脉冲','#1376ff','#65dcff','#050912','#438fff','#ecf4ff',73,14,35],
-DOCTOR:['薄荷','#78a899','#c7e2d7','#b3a0d9','#265c50','#203b35',61,19,43],
-FAMILY:['鹅绒','#f7f7f5','#fff3cb','#785016','#ffcf50','#342f25',68,18,28]}
+ADMIN:['脉冲','#1376ff','#65dcff','#050912','#438fff','#ecf4ff',56,4,34],
+DOCTOR:['薄荷','#78a899','#c7e2d7','#b3a0d9','#265c50','#203b35',36,5,46],
+FAMILY:['鹅绒','#f7f7f5','#fff3cb','#785016','#ffcf50','#342f25',40,6,40]}
 function savedThemes(){
  const saved=cached(themeKey,()=>({}))
  for(const [key,original] of Object.entries({DOCTOR:['#54ac9a',14],FAMILY:['#f7f7f5',0],ADMIN:['#1376ff',12]})){
  const t=saved[key]
  if(t&&t[1]===original[0]&&t[8]===original[1]&&t.slice(6,8).join()===({DOCTOR:'76,14',FAMILY:'90,0',ADMIN:'78,16'})[key]&&t.slice(2,6).join()=== (key==='DOCTOR'?'#c9ead9,#348f82,#126757,#1b3f39':workColors[key].slice(2,6).join()))delete saved[key]
+ }
+ for(const [key,old] of Object.entries({ADMIN:'73,14,35',DOCTOR:'61,19,43',FAMILY:'68,18,28'})){
+  if(saved[key]?.slice(6).join()===old)saved[key].splice(6,3,...workColors[key].slice(6))
  }
  return saved
 }
@@ -72,7 +75,7 @@ const app=createApp({
  profile(){return this.db.profiles[this.eid]||{}},
  activeUsers(){return this.db.users.filter(p=>(!this.roleFilter||p.role===this.roleFilter)&&(p.displayName+p.username).includes(this.search))},
  bindings(){return this.live?this.relations:this.db.users.filter(p=>p.elderId===this.eid&&['DOCTOR','FAMILY'].includes(p.role)&&this.eid).map(p=>({...p,type:p.role}))},
- css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--grit':this.grit/100,'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
+ css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
  watch:{finishes:{deep:true,handler(v){try{localStorage.setItem('ep-finish-1',JSON.stringify(v))}catch{}}},themes:{deep:true,handler(v){try{localStorage.setItem(themeKey,JSON.stringify(v))}catch{}}}},
  mounted(){if(!this.user)this.uid='3';this.select();document.addEventListener('pointermove',e=>{const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},

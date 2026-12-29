@@ -1,27 +1,5 @@
 const calendarDay=()=>calendarNow().slice(0,10)
 const calendarNow=()=>new Date(Date.now()+28800000).toISOString().slice(0,16)
-// Tileable relief: light the slopes of a softened random height field.
-function glassTile(){
- const n=256, c=document.createElement('canvas')
- c.width=c.height=n
- const ctx=c.getContext('2d'), pixels=ctx.createImageData(n,n)
- let field=Float32Array.from({length:n*n},()=>Math.random())
- const at=(x,y)=>field[(x&255)+((y&255)<<8)]
- for(let j=0;j<3;j++)field=field.map((v,i)=>{
-  const x=i%256,y=i>>8
-  return (v*4+at(x+1,y)+at(x-1,y)+at(x,y-1)+at(x,y+1))/8
- })
- field.forEach((v,i)=>{
-  const x=i%256,y=i>>8
-  const slope=at(x-1,y-1)-at(x+1,y+1)
-  const level=Math.max(-1,Math.min(1,slope*4+(Math.random()-.5)*.36))
-  const tone=level>0?255:25
-  pixels.data.set([tone,tone,tone,Math.abs(level)*(level>0?235:108)],4*i)
- })
- ctx.putImageData(pixels,0,0)
- return 'url('+c.toDataURL()+')'
-}
-
 const dateField={
  inheritAttrs:false,props:['modelValue','time'],emits:['update:modelValue','change'],
  data:()=>({month:'',today:calendarDay()}),
@@ -69,7 +47,6 @@ const dateField={
  </span></span>`
 }
 export function installSurface(app){
- document.documentElement.style.setProperty('--relief',glassTile())
  app.config.globalProperties.haloStyle=n=>({
   left:n*37%101+'%',top:n*71%103+'%',width:(n%4===0?96+n*7%160:4+n*11%24)+'px',
   animationDuration:26+n%17+'s',animationDelay:-n*2+'s'

@@ -2,8 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.58 Harmony,"HarmonyOS Sans SC","Microsoft YaHei",sans-serif;background:#fff2e1}
 .shell{min-width:1100px;min-height:100vh;color:var(--ink);font-variant-numeric:tabular-nums;isolation:isolate;padding-bottom:26px;--line:color-mix(in srgb,var(--ink) 14%,transparent);--mist:color-mix(in srgb,white var(--glass),transparent)}
-.scene,.grain{position:fixed;inset:0;z-index:-2;pointer-events:none}
-.grain{opacity:.063;z-index:-1;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/142px}
+.scene{position:fixed;inset:0;z-index:-2;pointer-events:none}
 button,input,select,textarea{font:inherit;color:inherit;border:1px solid transparent;border-radius:8px;padding:10px 16px;background:#ffffff97;transition:background .18s,transform .2s,box-shadow .2s}
 button,select,summary{cursor:pointer}button{display:inline-flex;gap:9px;align-items:center;justify-content:center;font-weight:560}
 button:hover:not(:disabled){background-color:#fff9;transform:translateY(-2px);box-shadow:0 5px 16px #23344310}
@@ -73,7 +72,6 @@ button.tool:hover{background:#ffffffad}.glass button.on{transition:background-co
 /* Desktop workspaces */
 .glass{position:relative;isolation:isolate}
 aside.glass{position:sticky}
-.glass:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;background:inherit;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='165' height='165'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.13}
 .compact{font-size:15px;min-width:1150px}
 .compact main,.compact header{width:min(90%,1390px)}
 .compact main{display:block}
@@ -116,7 +114,6 @@ aside.glass{position:sticky}
 @media(max-width:1340px){.compact nav button{padding:9px 8px}.compact .navTitle{display:none}}
 
 /* Two desktop finishes. Text and measurement colors always come from the role palette. */
-.shell .glass:before{opacity:var(--grit)}
 .compact .finishSwitch{display:flex;padding:3px;border-radius:8px;background:#ffffff54;border:1px solid #ffffff9c}
 .compact .finishSwitch button{padding:4px 16px;background:none;border:none;box-shadow:none;backdrop-filter:none}
 .compact .finishSwitch [aria-pressed=true]{background:#fffffff2;box-shadow:0 1px 5px #1a2f4119;color:var(--accent)}
@@ -133,12 +130,10 @@ aside.glass{position:sticky}
 .compact .summary b,.compact .entry b{font-weight:570}
 .compact .dashboard{gap:18px}
 .compact .low{margin-top:18px}
-.compact .glass:before{filter:grayscale(1) contrast(2.2);mix-blend-mode:soft-light;background-color:transparent}
 [data-finish=frost] .glass:not(.modal):not(.login){
 background:linear-gradient(115deg,#ffffff50,transparent 53%,#ffffff29),var(--mist);
 backdrop-filter:blur(var(--blur)) saturate(136%);
 border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #ffffff55,0 8px 32px #1834530b}
-[data-finish=frost] .glass:not(.modal):before{mix-blend-mode:normal;opacity:calc(var(--grit) * .49);filter:grayscale(1) contrast(2.5)}
 [data-finish=frost] aside.glass{background:#ffffff60}
 .compact nav button.on,.compact nav button.on:hover:not(:disabled){color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#fffc);box-shadow:none}
 .compact nav button,.compact .tail button{font-weight:500}
@@ -164,7 +159,6 @@ border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #f
 [data-role=ADMIN] .brand b{color:#a1b9d9;font-weight:480}
 [data-role=ADMIN] .glass{background:linear-gradient(120deg,#11234845,transparent),var(--plate);border:1px solid #719bdf45;box-shadow:inset 0 1px #99baff12;backdrop-filter:blur(var(--blur)) saturate(125%);border-radius:6px}
 [data-role=ADMIN] .modal{background:#0c1424;box-shadow:0 20px 75px #0009}
-[data-role=ADMIN] .glass:before{mix-blend-mode:overlay}
 [data-role=ADMIN] .identity i{color:var(--glint,#92d8ff);background:#123866}
 [data-role=ADMIN] :is(input,select,textarea,button){background:#10203a;border-color:#698bc34a;color:var(--ink)}
 [data-role=ADMIN] button:is(.link,.entry),[data-role=ADMIN] :is(nav,.tail) button{background:transparent;border-color:transparent}
@@ -209,7 +203,6 @@ border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #f
 /* Family */
 [data-role=FAMILY]{background:var(--sky);--line:color-mix(in srgb,var(--ink) 11%,transparent)}
 [data-role=FAMILY] .glass{box-shadow:none;background:#fff;border:1px solid var(--line);backdrop-filter:none}
-[data-role=FAMILY] .glass:before{display:none}
 [data-role=FAMILY] header{padding:23px 0;border-bottom:1px solid var(--line)}
 [data-role=FAMILY] header button{background:white;border-color:var(--line)}
 [data-role=FAMILY] main{display:grid;grid-template-columns:175px minmax(0,1fr);gap:38px}
@@ -243,12 +236,7 @@ body{font-family:Outfit,Harmony,"Microsoft YaHei",sans-serif}
 .shell :is(h1,h2,h3,.brand){font-family:Outfit,Shuhei,Harmony,sans-serif;font-weight:700}
 .shell .brand b,.shell .adminMark{font-family:Flux,Outfit,sans-serif;font-weight:650}
 .shell .brand b{font-size:19px;letter-spacing:.01em}
-.shell .glass:not(.empty)::before{
- display:block;background:var(--relief) repeat 0 0/184px 184px;opacity:var(--grit);
- mask-image:linear-gradient(118deg,#000c,#0006 30%,#0005 64%,#000c);
- mix-blend-mode:normal;filter:none;border-radius:inherit;pointer-events:none
-}
-.shell[data-role=ADMIN] .glass:before{opacity:calc(var(--grit)*.73);background-size:222px 222px}
+
 .shell[data-role=DOCTOR]{
  background:radial-gradient(ellipse at 85% 21%,#d7cee9 0,transparent 32%),
  radial-gradient(ellipse at 16% 62%,#acd0c2,transparent 54%),linear-gradient(123deg,#efeee8,#bad8cd 68%,#e7e4da)}
@@ -264,7 +252,6 @@ body{font-family:Outfit,Harmony,"Microsoft YaHei",sans-serif}
 .halos i:nth-child(3n){animation-direction:alternate-reverse;background:radial-gradient(#fff,#ffecb370,transparent 72%)}
 @keyframes floatLight{0%{transform:translate(-12vw,16vh);opacity:.35}50%{opacity:1}100%{transform:translate(14vw,-31vh);opacity:.45}}
 .shell[data-role=FAMILY] .glass:not(aside){background:var(--mist);backdrop-filter:blur(var(--blur));border-color:#fff;box-shadow:0 4px 20px #7e53000b,inset 0 0 0 1px #72511a0e}
-.shell[data-role=FAMILY] aside.glass:not(.empty):before{display:none}
 .shell[data-role=FAMILY] .glass.modal{background:#fffcf3ed}
 .dateField{display:inline-flex;align-items:center;position:relative}
 .dateField input{width:100%;padding-right:43px}
@@ -329,3 +316,22 @@ SOFTWARE.
 }
 @media(prefers-reduced-motion:reduce){.halos i{animation:none}}
 
+
+/* Frost distorts the backdrop only. The plain blur remains a fallback. */
+.shell .glass:not(.modal):not(.login):not(:where([data-role=FAMILY] aside)) {
+ background:linear-gradient(123deg,#ffffff38 0%,#ffffff05 30%,transparent 72%,#ffffff26),var(--mist);
+ border:1px solid #ffffff91;
+ box-shadow:inset 0 1px 0 #ffffff9c,inset 1px 0 1px #ffffff48,0 8px 28px #132e3910;
+ backdrop-filter:blur(var(--blur)) saturate(125%);
+ backdrop-filter:blur(var(--blur)) saturate(125%) url("#frostOptics");
+}
+.shell[data-role=ADMIN] .glass:not(.modal):not(.login){
+ background:linear-gradient(125deg,#224d891f,transparent 60%),var(--plate);
+ border-color:#7dacdf55;box-shadow:inset 0 1px 0 #cedfff20,0 8px 22px #0002
+}
+.shell[data-role=DOCTOR] .bits::before{
+ content:"";position:absolute;inset:0;
+ background:radial-gradient(ellipse 32% 64% at 80% 12%,transparent 64%,#fff9 78%,#b597eba8 81%,transparent 94%),
+ radial-gradient(ellipse 40% 66% at 24% 90%,#60b89e80,transparent 63%,#fff9 70%,#82c6adba 71%,transparent 78%);
+}
+.halos i:nth-child(4n){background:radial-gradient(ellipse at 37% 38%,#fffbe1 0%,#ffda7b91 31%,#ffd47757 49%,transparent 70%);filter:blur(9px);transform-origin:left center}

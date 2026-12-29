@@ -15,7 +15,12 @@ const filters=`<div class="row controls"><label>指标<select v-model="metric" @
 const news=`<button class="entry" v-for="n in db.notices.slice(0,page==='home'?3:db.notices.length)" @click="open('article',n)"><span>{{n.title}}</span><small>{{dateText(n.createdAt).slice(0,10)}}　↗</small></button><p v-if="!db.notices.length">暂时没有公告</p>`
 export const layout=`
 <div class="shell" :data-finish="finish" :data-role="appearance" :class="{compact:appearance!=='ELDER'}" :style="css" @keydown.esc="close">
-<template v-if="finish==='classic'"><div class="scene" v-html="scene"></div><div class="grain"></div></template>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+<defs><filter id="frostOptics" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+<feTurbulence type="fractalNoise" baseFrequency=".25" numOctaves="2" seed="31" result="scatter"/>
+<feDisplacementMap in="SourceGraphic" in2="scatter" :scale="grit*0.85" xChannelSelector="R" yChannelSelector="G"/>
+</filter></defs></svg>
+<template v-if="finish==='classic'"><div class="scene" v-html="scene"></div></template>
 <div v-else-if="admin||doctor" :key="appearance" class="bits" v-bits="[appearance,...theme.slice(1,4)].join('|')" aria-hidden="true"><canvas></canvas></div>
 <div v-else-if="finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
 <div v-if="finish==='butter'" class="halos" aria-hidden="true"><i v-for="n in 36" :style="haloStyle(n)"></i></div>
@@ -107,7 +112,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <label class="entry" v-for="(l,i) in labels">{{themeLabels[i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
 <template v-if="theme"><label>{{admin?'底板浓度':'玻璃白度'}} · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
 <label>模糊程度 · {{theme[7]}} px<input type="range" min="0" max="48" v-model="theme[7]"></label>
-<label>磨砂颗粒 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
+<label>折射强度 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>
 <template v-if="!live"><small>切换演示身份 · 仅使用虚构数据</small><button class="entry" v-for="p in db.users.filter(x=>x.enabled)" @click="demo(p.userId)">{{p.displayName}}<small>{{roles[p.role]}}</small></button></template>
 <button v-if="!live" @click="resetDemo">重置演示数据</button> <button @click="exit()">{{live?'退出':'进入正式登录'}}</button></template>
