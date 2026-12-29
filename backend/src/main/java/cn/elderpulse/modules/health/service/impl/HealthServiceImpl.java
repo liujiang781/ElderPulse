@@ -14,12 +14,11 @@ import cn.elderpulse.modules.health.model.request.ThresholdRequest;
 import cn.elderpulse.modules.health.model.entity.AlertRecord;
 import cn.elderpulse.modules.health.model.entity.ElderProfile;
 import cn.elderpulse.modules.health.model.entity.HealthRecord;
-import cn.elderpulse.modules.health.model.entity.MetricDict;
 import cn.elderpulse.modules.health.model.entity.ThresholdConfig;
 import cn.elderpulse.modules.health.mapper.AlertRecordMapper;
 import cn.elderpulse.modules.health.mapper.ElderProfileMapper;
 import cn.elderpulse.modules.health.mapper.HealthRecordMapper;
-import cn.elderpulse.modules.health.mapper.MetricDictMapper;
+import cn.elderpulse.modules.health.service.MetricCatalog;
 import cn.elderpulse.modules.health.mapper.ThresholdConfigMapper;
 import cn.elderpulse.modules.health.service.HealthService;
 import cn.elderpulse.modules.health.model.response.ThresholdResponse;
@@ -49,20 +48,13 @@ public class HealthServiceImpl implements HealthService {
     private static final ZoneId ZONE = ZoneId.of("Asia/Shanghai");
     private final UserMapper users;
     private final DoctorElderMapper doctors;
-    private final MetricDictMapper metrics;
+    private final MetricCatalog metrics;
     private final HealthRecordMapper records;
     private final AlertRecordMapper alerts;
     private final ElderProfileMapper profiles;
     private final ThresholdConfigMapper thresholds;
     private final AccessGuard guard;
     private final Inbox inbox;
-
-    private MetricDict metric(String code) {
-        var definition = metrics.selectOne(Wrappers.<MetricDict>lambdaQuery()
-                .eq(MetricDict::getMetricCode, code).eq(MetricDict::getStatus, 1));
-        if (definition == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "指标不存在或已停用");
-        return definition;
-    }
 
     private void doctor(long elder) {
         if (guard.requireElderAccess(elder) != Role.DOCTOR) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
@@ -102,7 +94,7 @@ public class HealthServiceImpl implements HealthService {
         if (limits.lower().compareTo(limits.upper()) > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var row = new ThresholdConfig();
         row.setElderUserId(elder);
-        row.setMetricId(metric(code).getMetricId());
+        row.setMetricId(metrics.active(code).getMetricId());
         row.setLowerLimit(limits.lower());
         row.setUpperLimit(limits.upper());
         row.setSetBy(StpUtil.getLoginIdAsLong());
@@ -146,7 +138,7 @@ public class HealthServiceImpl implements HealthService {
         // 串行化同一老人并发提交的去重检查，防止两个来源同时插入且都未收到提示。
         if (users.lockElder(elder) == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         Role role = guard.requireElderAccess(elder);
-        var m = metric(body.metric());
+        var m = metrics.active(body.metric());
         var value = body.value();
         if (!m.getUnit().equals(body.unit()) || (m.getInputMin()!=null && value.compareTo(m.getInputMin())<0)
                 || (m.getInputMax()!=null && value.compareTo(m.getInputMax())>0)) {
@@ -206,7 +198,7 @@ public class HealthServiceImpl implements HealthService {
         var from=MeasurementTime.parse(start);
         var until=MeasurementTime.parse(end);
         if (!from.isBefore(until)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "时间范围无效");
-        var m=metric(code);
+        var m = metrics.forStats(code);
         // 采用左闭右开区间，连续查询两天不会重复计算午夜的记录。
         var points = records.selectList(Wrappers.<HealthRecord>lambdaQuery()
                 .eq(HealthRecord::getElderUserId, elder).eq(HealthRecord::getMetricId, m.getMetricId())

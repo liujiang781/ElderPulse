@@ -17,6 +17,13 @@ import org.springframework.web.context.request.WebRequest;
 @RestControllerAdvice
 @Slf4j
 class ApiErrors extends ResponseEntityExceptionHandler {
+    @ExceptionHandler({org.springframework.data.redis.RedisConnectionFailureException.class,
+            org.springframework.data.redis.RedisSystemException.class})
+    ResponseEntity<ApiResult<Void>> redisUnavailable(Exception ex) {
+        log.warn("Redis 服务异常 {}", ex.getClass().getSimpleName());
+        return ResponseEntity.status(503).body(new ApiResult<>(503, "服务暂时不可用，请稍后重试", null));
+    }
+
     @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
     ResponseEntity<ApiResult<Void>> duplicate() {
         return ResponseEntity.status(409).body(new ApiResult<>(409, "记录已存在", null));
