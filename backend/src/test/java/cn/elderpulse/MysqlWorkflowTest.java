@@ -127,6 +127,12 @@ class MysqlWorkflowTest {
                 .content("{\"username\":\"disabled_demo\",\"password\":\"ElderPulse@2026\"}"))
                 .andExpect(status().isUnauthorized());
         var admin=login("admin");
+        mvc.perform(get("/api/elders").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].elderId").value("3"))
+                .andExpect(jsonPath("$.data[0].displayName").isNotEmpty());
+        mvc.perform(get("/api/elders/3/relations").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").isNotEmpty());
         mvc.perform(get("/api/users?role=ELDER").header("Authorization",admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.items[0].passwordHash").doesNotExist());
