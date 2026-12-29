@@ -6,3 +6,7 @@ Vue 3 + Vite。Node 24 下 npm install 后 npm run dev，打开 http://127.0.0.1
 - 连接后端需启用 mysql 业务服务。接口依据主分支 fcc55ad。正式对话输入对方账号 ID，发报告输入本人负责的老人或有效家属 ID。外部新消息手动刷新，附件由当前账号授权读取。尚需实际数据库环境验收。
 - 收缩压、舒张压分开记录，单位按接口字典。日期界面包含结束日，请求统计和报告时换算为次日零点。历史未触发预警不代表已配置阈值。
 - 桌面端使用原生 SVG 绘图和 CSS 动效。图表和控件暂未采用需求文档中的 ECharts 与 Element Plus。
+
+### 桌面预览字体
+
+本机 public/fonts/ 使用原文件 AlimamaShuHeiTi-Bold.woff2、Outfit.ttf、afacad_flux.woff2 和 HarmonyOS_Sans_SC.ttf。前三者对应的声明文件分别为 AlimamaShuHeiTi-Bold-license.txt、Outfit-license.txt、afacad_flux-license.txt。字体文件和生成的本地预览不随 Git 提交，缺失时浏览器使用后备字体。

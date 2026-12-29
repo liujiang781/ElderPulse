@@ -11,13 +11,14 @@ const graph=`
 <g v-if="points.length<=9||hover===i||i%Math.ceil(points.length/7)===0" text-anchor="middle" fill="currentColor"><text :y="p.y-13" font-size="14" font-weight="680">{{p.value}}{{p.abnormal?' !':''}}</text><text y="195" font-size="13">{{p.measuredAt.slice(5,10).replace('-','/')}}</text></g>
 </g></svg><p v-else class="blank">这段时间还没有测量记录</p>
 <div class="summary"><span>共 <b>{{points.length}}</b> 次</span><span>平均 <b>{{avg}}</b></span><span>超出范围 <b>{{abnormal}}</b> 次</span></div>`
-const filters=`<div class="row controls"><label>指标<select v-model="metric" @change="liveStats=null"><option v-for="(m,k) in metrics" :value="k">{{m[0]}}</option></select></label><label>开始日期<input type="date" v-model="start" @change="liveStats=null"></label><label>结束日期<input type="date" v-model="end" @change="liveStats=null"></label><button @click="query">查询</button></div>`
+const filters=`<div class="row controls"><label>指标<select v-model="metric" @change="liveStats=null"><option v-for="(m,k) in metrics" :value="k">{{m[0]}}</option></select></label><label>开始日期<date-field v-model="start" @change="liveStats=null"/></label><label>结束日期<date-field v-model="end" @change="liveStats=null"/></label><button @click="query">查询</button></div>`
 const news=`<button class="entry" v-for="n in db.notices.slice(0,page==='home'?3:db.notices.length)" @click="open('article',n)"><span>{{n.title}}</span><small>{{dateText(n.createdAt).slice(0,10)}}　↗</small></button><p v-if="!db.notices.length">暂时没有公告</p>`
 export const layout=`
 <div class="shell" :data-finish="finish" :data-role="appearance" :class="{compact:appearance!=='ELDER'}" :style="css" @keydown.esc="close">
 <template v-if="finish==='classic'"><div class="scene" v-html="scene"></div><div class="grain"></div></template>
 <div v-else-if="admin||doctor" :key="appearance" class="bits" v-bits="[appearance,...theme.slice(1,4)].join('|')" aria-hidden="true"><canvas></canvas></div>
 <div v-else-if="finish==='frost'" class="refraction" aria-hidden="true"><i></i><i></i><i></i></div>
+<div v-if="finish==='butter'" class="halos" aria-hidden="true"><i v-for="n in 36" :style="haloStyle(n)"></i></div>
 <header><div class="brand"><ico n="logo"/>颐脉 <b>ElderPulse</b></div>
 <div class="row">
 
@@ -104,7 +105,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div class="between"><h2>{{({theme:'调色台',notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
 <template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="row swatches" v-if="appearance!=='FAMILY'"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
 <label class="entry" v-for="(l,i) in labels">{{themeLabels[i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
-<template v-if="finish!=='butter'"><label>{{admin?'底板浓度':'玻璃白度'}} · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
+<template v-if="theme"><label>{{admin?'底板浓度':'玻璃白度'}} · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
 <label>模糊程度 · {{theme[7]}} px<input type="range" min="0" max="48" v-model="theme[7]"></label>
 <label>磨砂颗粒 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>
@@ -116,7 +117,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <template v-if="panel==='record'||panel==='limit'">
 <b>{{elder.displayName}} · {{roles[user.role]}}</b>
 <label>测量指标<select v-model="form.metric" @change="form.value=form.lower=form.upper=null"><option v-for="(m,k) in metrics" :value="k">{{m[0]}} · {{m[1]}}</option></select></label>
-<template v-if="panel==='record'"><label>测量时间（北京时间）<input v-model="form.time" type="datetime-local" required></label>
+<template v-if="panel==='record'"><label>测量时间（北京时间）<date-field v-model="form.time" :time="true" required/></label>
 <label>数值 · {{metrics[form.metric][1]}}<input v-model.number="form.value" type="number" step="0.01" required :min="metrics[form.metric][2]" :max="metrics[form.metric][3]" :placeholder="metrics[form.metric].slice(2).join(' – ')"></label></template>
 <template v-else><small v-if="!live">当前范围　{{db.limits[eid+form.metric]?.join(' — ')||'未设置'}}</small><label>下限<input v-model.number="form.lower" type="number" required step=".01"></label><label>上限<input v-model.number="form.upper" type="number" required step=".01"></label></template></template>
 <template v-if="panel==='profile'"><label>身高 cm<input v-model.number="form.heightCm" type="number" min="1" max="260" step=".1" required></label><label>血型<input v-model="form.bloodType"></label><label>病史<textarea v-model="form.medicalHistory"></textarea></label><label>过敏史<textarea v-model="form.allergyHistory"></textarea></label></template>

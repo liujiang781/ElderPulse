@@ -235,3 +235,97 @@ border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #f
 [data-role=FAMILY] .modal{box-shadow:0 18px 80px #4b392320}
 [data-role=FAMILY] .log .mine p{background:var(--light);color:var(--ink)}
 
+
+@font-face{font-family:Shuhei;src:local("Alimama ShuHeiTi Bold"),url("/fonts/AlimamaShuHeiTi-Bold.woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Outfit;src:url("/fonts/Outfit.ttf");font-weight:100 900;font-display:swap}
+@font-face{font-family:Flux;src:url("/fonts/afacad_flux.woff2");font-weight:100 1000;font-display:swap}
+body{font-family:Outfit,Harmony,"Microsoft YaHei",sans-serif}
+.shell :is(h1,h2,h3,.brand){font-family:Outfit,Shuhei,Harmony,sans-serif;font-weight:700}
+.shell .brand b,.shell .adminMark{font-family:Flux,Outfit,sans-serif;font-weight:650}
+.shell .brand b{font-size:19px;letter-spacing:.01em}
+.shell .glass:not(.empty)::before{
+ display:block;background:var(--relief) repeat 0 0/184px 184px;opacity:var(--grit);
+ mask-image:linear-gradient(118deg,#000c,#0006 30%,#0005 64%,#000c);
+ mix-blend-mode:normal;filter:none;border-radius:inherit;pointer-events:none
+}
+.shell[data-role=ADMIN] .glass:before{opacity:calc(var(--grit)*.73);background-size:222px 222px}
+.shell[data-role=DOCTOR]{
+ background:radial-gradient(ellipse at 85% 21%,#d7cee9 0,transparent 32%),
+ radial-gradient(ellipse at 16% 62%,#acd0c2,transparent 54%),linear-gradient(123deg,#efeee8,#bad8cd 68%,#e7e4da)}
+.shell[data-role=DOCTOR] .glass.pad{background:linear-gradient(120deg,#ffffff42,transparent 62%),var(--mist);box-shadow:inset 0 1px 1px white,0 8px 30px #19372a0d}
+.shell[data-role=DOCTOR] .metricList .selected{background:#dfd8f4;color:#453566}
+.shell[data-role=DOCTOR] .plot circle{fill:#8972b2;stroke:white}
+.shell[data-role=DOCTOR] .warn{color:#983b21}
+.shell[data-role=DOCTOR] .bits{opacity:.68}
+.shell[data-role=DOCTOR] .intro select{background:#f7f5ffcc;border-color:#ffffff}
+.halos{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 86% 16%,#ffe69d5c,transparent 46%),radial-gradient(ellipse at 15% 90%,#ffdc875c,transparent 49%)}
+.halos i{position:absolute;aspect-ratio:1;border-radius:50%;background:radial-gradient(white 5%,#ffdc87a6 38%,transparent 70%);filter:blur(2px);animation:floatLight linear infinite alternate}
+.halos i:nth-child(4n){background:radial-gradient(#ffd27580,transparent 70%);filter:blur(13px)}
+.halos i:nth-child(3n){animation-direction:alternate-reverse;background:radial-gradient(#fff,#ffecb370,transparent 72%)}
+@keyframes floatLight{0%{transform:translate(-12vw,16vh);opacity:.35}50%{opacity:1}100%{transform:translate(14vw,-31vh);opacity:.45}}
+.shell[data-role=FAMILY] .glass:not(aside){background:var(--mist);backdrop-filter:blur(var(--blur));border-color:#fff;box-shadow:0 4px 20px #7e53000b,inset 0 0 0 1px #72511a0e}
+.shell[data-role=FAMILY] aside.glass:not(.empty):before{display:none}
+.shell[data-role=FAMILY] .glass.modal{background:#fffcf3ed}
+.dateField{display:inline-flex;align-items:center;position:relative}
+.dateField input{width:100%;padding-right:43px}
+.dateField input::-webkit-calendar-picker-indicator{display:none}
+.shell .calendarKey{position:absolute;right:3px;padding:7px;display:grid;place-items:center;background:transparent;border:none;min-width:32px;min-height:32px}
+.calendar{position:fixed;inset:auto;margin:0;padding:12px;width:310px;max-height:90vh;overflow:auto}
+.days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;align-items:center;gap:2px;margin:10px 0}
+.shell .calendar button{padding:6px;font-size:15px;color:inherit;background:none;border:none;min-height:36px}
+.shell .calendar .today{box-shadow:inset 0 0 0 1px var(--accent)}
+.shell .calendar button:hover{background:color-mix(in srgb,var(--accent) 19%,transparent)}
+.shell .calendar [aria-pressed=true],.shell .calendar [aria-pressed=true]:hover{background:var(--accent);color:var(--fg)}
+.shell .calendar{background:#fffffff2;border:1px solid #fff;box-shadow:0 12px 45px #17251b26;backdrop-filter:blur(24px);color:var(--ink);border-radius:9px}
+.shell[data-role=ADMIN] .calendar{background:#101c30}
+.shell[data-role=ELDER] .calendar{width:370px}
+.shell[data-role=ELDER] .calendar button{font-size:18px;min-height:44px}
+/* Vue Bits AnimatedList slide/spring adapted to native option and calendar entries.
+https://github.com/DavidHDev/vue-bits
+MIT + Commons Clause License Condition v1.0
+
+Copyright (c) 2025 David Haz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, and distribute the Software **as part of an application, website, or product**, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+## Commons Clause Restriction
+
+You may use this Software, including for any commercial purpose, **so long as you do not sell, sublicense, or redistribute the components themselves-whether alone, in a bundle, template, or as a ported version.**
+
+## No Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+@supports (appearance:base-select){
+ .shell select,.shell select::picker(select){appearance:base-select}
+ .shell select{align-items:center;gap:14px;cursor:pointer}
+ .shell select::picker-icon{transition:rotate .22s}
+ .shell select:open::picker-icon{rotate:180deg}
+ .shell select::picker(select){margin:5px 0;background:#fffffff2;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px;box-shadow:0 14px 36px #1c273320;backdrop-filter:blur(22px);max-height:310px}
+ .shell[data-role=ADMIN] select::picker(select){background:#101d32f5}
+ .shell select option{color:inherit;background:transparent;padding:9px 12px;border-radius:5px;transition:background .18s}
+ .shell select option:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 15%,transparent)}
+ .shell select option:checked{background:var(--accent);color:var(--fg)}
+}
+@keyframes listRise{from{transform:translate3d(0,12px,0) scale(.98);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .shell select:open option,.calendar:popover-open,.shell .metricList .entry{animation:listRise .48s linear(0, 0.0603, 0.2033, 0.3821, 0.5633, 0.7258, 0.8584, 0.9574, 1.0242, 1.0634, 1.0809, 1.0828, 1.0747, 1.0613, 1.046, 1.0313, 1.0186, 1.0085, 1.0012, 0.9965, 0.994, 0.9931, 0.9933, 0.9941, 0.9953, 0.9966, 0.9978, 0.9988, 1) backwards}
+ .shell :is(option,.metricList .entry):nth-child(2){animation-delay:35ms}
+ .shell :is(option,.metricList .entry):nth-child(3){animation-delay:70ms}
+ .shell :is(option,.metricList .entry):nth-child(n+4){animation-delay:105ms}
+}
+@media(prefers-reduced-motion:reduce){.halos i{animation:none}}
+

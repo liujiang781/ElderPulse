@@ -1,3 +1,4 @@
+import {installSurface} from './surface.js'
 import {bitsLayer} from './bits.js'
 import {createApp} from 'vue'
 import {client} from './api.js'
@@ -15,9 +16,17 @@ const dateText=x=>String(x||'').replace('T',' ').slice(0,16)
 const dataKey='ep-local-2',themeKey='ep-role-colors-4'
 const defaults={ELDER:0,FAMILY:1,DOCTOR:2,ADMIN:3,LOGIN:4}
 const workColors={
-ADMIN:['脉冲','#1376ff','#65dcff','#050912','#438fff','#ecf4ff',78,16,12],
-DOCTOR:['薄荷','#54ac9a','#c9ead9','#348f82','#126757','#1b3f39',76,14,14],
-FAMILY:['鹅绒','#f7f7f5','#fff3cb','#785016','#ffcf50','#342f25',90,0,0]}
+ADMIN:['脉冲','#1376ff','#65dcff','#050912','#438fff','#ecf4ff',73,14,35],
+DOCTOR:['薄荷','#78a899','#c7e2d7','#b3a0d9','#265c50','#203b35',61,19,43],
+FAMILY:['鹅绒','#f7f7f5','#fff3cb','#785016','#ffcf50','#342f25',68,18,28]}
+function savedThemes(){
+ const saved=cached(themeKey,()=>({}))
+ for(const [key,original] of Object.entries({DOCTOR:['#54ac9a',14],FAMILY:['#f7f7f5',0],ADMIN:['#1376ff',12]})){
+ const t=saved[key]
+ if(t&&t[1]===original[0]&&t[8]===original[1]&&t.slice(6,8).join()===({DOCTOR:'76,14',FAMILY:'90,0',ADMIN:'78,16'})[key]&&t.slice(2,6).join()=== (key==='DOCTOR'?'#c9ead9,#348f82,#126757,#1b3f39':workColors[key].slice(2,6).join()))delete saved[key]
+ }
+ return saved
+}
 function themeFor(role){if(workColors[role])return [...workColors[role]];return [...palettes[defaults[role]],role==='ELDER'?50:46,18]}
 function cached(k,f){try{return JSON.parse(localStorage.getItem(k))||f()}catch{return f()}}
 function fresh(){
@@ -33,11 +42,11 @@ function fresh(){
 let seq=0,timer,rec,limitTimer
 const empty=()=>({items:[],users:[],profiles:{},alerts:[],reports:[],notices:[],msgs:[],notes:[],limits:{}})
 const app=createApp({
- data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...cached(themeKey,()=>({}))},page:'home',panel:'',live:false,busy:false,uid:'5',account:null,db:cached(dataKey,fresh),eid:'3',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
+ data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes()},page:'home',panel:'',live:false,busy:false,uid:'5',account:null,db:cached(dataKey,fresh),eid:'3',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
  computed:{
  finish(){return ({ELDER:'classic',DOCTOR:'mint',ADMIN:'midnight',FAMILY:'butter'})[this.appearance]||'frost'},
  themeLabels(){return ({ADMIN:['像素','波纹','底色','强调色','文字'],DOCTOR:['扫描线','光晕','脉冲','强调色','文字'],FAMILY:['底色','选中背景','次要色','鹅绒黄','文字']})[this.appearance]||this.labels},
- grit(){return this.theme[8]??(this.finish==='classic'?13:38)},
+ grit(){return this.theme[8]??(this.finish==='classic'?29:38)},
  appearance(){return this.user?.role||'LOGIN'},
  theme(){return this.themes[this.appearance]},
  user(){return this.live?this.account:this.db.users.find(p=>p.userId===this.uid&&p.enabled)},
@@ -220,4 +229,5 @@ const app=createApp({
 })
 app.component('ico',{props:['n'],data:()=>({paths}),template:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="paths[n]"/></svg>'})
 app.directive('bits',bitsLayer)
+installSurface(app)
 const vm=app.mount('#app')
