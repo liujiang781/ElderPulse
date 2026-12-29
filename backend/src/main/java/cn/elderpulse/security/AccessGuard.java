@@ -42,11 +42,15 @@ public class AccessGuard {
         return role;
     }
 
-    public long requireConversation(long conversationId) {
+    public record Conversation(long userId, long peer, long elderId) {}
+
+    public Conversation requireConversation(long peer, long elderId) {
         long userId = StpUtil.getLoginIdAsLong();
-        Role role = directory().activeRole(userId).orElseThrow(AccessGuard::denied);
-        if (role == Role.ADMIN || !directory().canUseConversation(userId, conversationId)) throw denied();
-        return userId;
+        // 双方都必须对指定老人有当前权限，且恰有一方是负责医生。
+        Role self = checkElder(userId, elderId);
+        Role other = checkElder(peer, elderId);
+        if ((self == Role.DOCTOR) == (other == Role.DOCTOR)) throw denied();
+        return new Conversation(userId, peer, elderId);
     }
 
     private static ResponseStatusException denied() {

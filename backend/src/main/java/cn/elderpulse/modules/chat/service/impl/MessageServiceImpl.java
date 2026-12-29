@@ -35,8 +35,8 @@ public class MessageServiceImpl implements MessageService {
 
     @Transactional
     @Override
-    public MessageSentResponse send(long peer, MessageSendRequest message) throws IOException {
-        long sender = guard.requireConversation(peer);
+    public MessageSentResponse send(long peer, long elderId, MessageSendRequest message) throws IOException {
+        var conversation = guard.requireConversation(peer, elderId);
         String text = null;
         String file = null;
         if (message.type()==MessageType.TEXT) {
@@ -45,14 +45,15 @@ public class MessageServiceImpl implements MessageService {
         } else {
             // 只接受由当前双方上传的附件 ID，客户端不能提供任意下载地址。
             if (message.attachmentId()==null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-            var attachment=store.read(peer, message.attachmentId());
+            var attachment=store.read(conversation, message.attachmentId());
             if (attachment.mediaType().startsWith("image/") != (message.type()==MessageType.IMAGE)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "消息与附件类型不一致");
             }
             file=message.attachmentId().toString();
         }
         var row = new ChatMessage();
-        row.setSenderId(sender);
+        row.setElderUserId(conversation.elderId());
+        row.setSenderId(conversation.userId());
         row.setReceiverId(peer);
         row.setContentType(message.type().name());
         row.setContent(text);
@@ -66,9 +67,9 @@ public class MessageServiceImpl implements MessageService {
     }
 
     @Override
-    public PageResult<MessageResponse> history(long peer, PageQuery page) {
-        long me=guard.requireConversation(peer);
-        return PageResult.from(messages.history(page.toPage(), me, peer));
+    public PageResult<MessageResponse> history(long peer, long elderId, PageQuery page) {
+        var conversation = guard.requireConversation(peer, elderId);
+        return PageResult.from(messages.history(page.toPage(), conversation.userId(), peer, conversation.elderId()));
     }
 
     @Override

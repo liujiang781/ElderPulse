@@ -1,8 +1,6 @@
 spring:
   application:
     name: elderpulse
-  autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
   servlet:
     multipart:
       max-file-size: 5MB
@@ -29,3 +27,12 @@ sa-token:
   is-read-body: false
   timeout: 7200
   is-share: false
+
+---
+# 只有非 MySQL 环境跳过数据源，避免 demo 启动时要求数据库凭据。
+spring:
+  config:
+    activate:
+      on-profile: "!mysql"
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration

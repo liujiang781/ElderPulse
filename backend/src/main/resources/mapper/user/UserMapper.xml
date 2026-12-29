@@ -30,12 +30,4 @@
         select count(*) > 0 from doctor_elder r join sys_user u on u.user_id=r.elder_user_id
         where r.doctor_user_id=#{user} and r.elder_user_id=#{elder} and r.status=1 and u.status=1
     </select>
-
-    <select id="sharedElder" resultType="boolean">
-        select count(*) > 0 from doctor_elder d
-        join family_binding f on f.elder_user_id=d.elder_user_id
-        join sys_user e on e.user_id=d.elder_user_id
-        where d.doctor_user_id=#{doctor} and f.family_user_id=#{family}
-          and d.status=1 and f.status=1 and e.status=1
-    </select>
 </mapper>

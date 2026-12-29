@@ -13,6 +13,7 @@ import lombok.Setter;
 public class ChatMessage {
     @TableId(type = IdType.AUTO)
     private Long messageId;
+    private Long elderUserId;
     private Long senderId;
     private Long receiverId;
     private String contentType;

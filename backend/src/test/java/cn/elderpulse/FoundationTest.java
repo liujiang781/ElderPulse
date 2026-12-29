@@ -77,22 +77,24 @@ class FoundationTest {
         String path = "/api/attachments";
         byte[] bytes = { (byte)0xff, (byte)0xd8, (byte)0xff, 1 };
         var file = new MockMultipartFile("file","../../a.jpg","image/jpeg",bytes);
-        mvc.perform(multipart(path).file(file).param("conversationId","3"))
+        mvc.perform(multipart(path).file(file).param("conversationId","3").param("elderId","8"))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value(401));
         // 只在测试进程内创建会话，生产代码不提供绕过登录的测试接口。
         String token = StpUtil.createLoginSession(11L);
         String auth = "Bearer " + token;
         when(directory.activeRole(11)).thenReturn(Optional.of(Role.FAMILY));
-        when(directory.canUseConversation(11,3)).thenReturn(true);
-        mvc.perform(multipart(path).file("file", new byte[]{1,2}).param("conversationId","3")
+        when(directory.activeRole(3)).thenReturn(Optional.of(Role.DOCTOR));
+        when(directory.isBoundFamily(11,8)).thenReturn(true);
+        when(directory.isAssignedDoctor(3,8)).thenReturn(true);
+        mvc.perform(multipart(path).file("file", new byte[]{1,2}).param("conversationId","3").param("elderId","8")
                 .header("Authorization",auth)).andExpect(status().isUnsupportedMediaType());
-        String response = mvc.perform(multipart(path).file(file).param("conversationId","3")
+        String response = mvc.perform(multipart(path).file(file).param("conversationId","3").param("elderId","8")
                 .header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         String id = com.jayway.jsonpath.JsonPath.read(response, "$.data.attachmentId");
-        mvc.perform(get(path+"/"+id).param("conversationId","3").header("Authorization",auth))
+        mvc.perform(get(path+"/"+id).param("conversationId","3").param("elderId","8").header("Authorization",auth))
                 .andExpect(status().isOk()).andExpect(content().bytes(bytes));
-        when(directory.canUseConversation(11,3)).thenReturn(false);
-        mvc.perform(get(path+"/"+id).param("conversationId","3").header("Authorization",auth))
+        when(directory.isBoundFamily(11,8)).thenReturn(false);
+        mvc.perform(get(path+"/"+id).param("conversationId","3").param("elderId","8").header("Authorization",auth))
                 .andExpect(status().isForbidden());
     }
 

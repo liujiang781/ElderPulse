@@ -1,7 +1,7 @@
 package cn.elderpulse.modules.file.service;
 
 import cn.elderpulse.modules.file.model.response.AttachmentResponse;
-import cn.elderpulse.security.AccessGuard;
+import cn.elderpulse.security.AccessGuard.Conversation;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.UUID;
@@ -15,15 +15,13 @@ import org.springframework.web.server.ResponseStatusException;
 public class AttachmentStore {
     private static final int LIMIT = 5 * 1024 * 1024;
     private final Path root;
-    private final AccessGuard guard;
 
-    public AttachmentStore(@Value("${elderpulse.upload-dir}") Path root, AccessGuard guard) {
+    public AttachmentStore(@Value("${elderpulse.upload-dir}") Path root) {
         this.root = root.toAbsolutePath().normalize();
-        this.guard = guard;
     }
 
-    public AttachmentResponse save(long conversationId, MultipartFile file) throws IOException {
-        Path dir = Files.createDirectories(conversationDir(conversationId));
+    public AttachmentResponse save(Conversation conversation, MultipartFile file) throws IOException {
+        Path dir = Files.createDirectories(conversationDir(conversation));
         if (file.getSize() > LIMIT) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
         byte[] bytes = file.getBytes();
         String type = detect(bytes);
@@ -33,9 +31,9 @@ public class AttachmentStore {
         return new AttachmentResponse(id, type, bytes.length);
     }
 
-    public AttachmentContent read(long conversationId, UUID id) throws IOException {
+    public AttachmentContent read(Conversation conversation, UUID id) throws IOException {
         // 解绑后旧下载链接同样失效，不能只在上传时校验。
-        Path path = conversationDir(conversationId).resolve(id.toString());
+        Path path = conversationDir(conversation).resolve(id.toString());
         if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -43,10 +41,12 @@ public class AttachmentStore {
         return new AttachmentContent(detect(bytes), bytes);
     }
 
-    // 双方看到的对方 ID 不同，用排序后的账号对定位同一目录，并隔离其他联系人。
-    private Path conversationDir(long peer) {
-        long self = guard.requireConversation(peer);
-        return root.resolve(Math.min(self, peer) + "-" + Math.max(self, peer));
+    // 同一对账号可能讨论多位老人。附件按老人、双方账号分别隔离。
+    private Path conversationDir(Conversation conversation) {
+        long self = conversation.userId();
+        long peer = conversation.peer();
+        return root.resolve(Long.toString(conversation.elderId()))
+                .resolve(Math.min(self, peer) + "-" + Math.max(self, peer));
     }
 
     // 文件头只用于筛选允许的容器格式，不依赖浏览器声明的 MIME 类型。
