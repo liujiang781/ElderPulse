@@ -8,9 +8,9 @@ const graph=`
 <polyline :points="line" fill="none" stroke="var(--accent)" stroke-width="3.3" stroke-linejoin="round"/>
 <g v-for="(p,i) in chart" :transform="'translate('+p.x+' 0)'" @mouseenter="hover=i" @mouseleave="hover=-1">
 <circle :cy="p.y" :r="hover===i?8:5" fill="var(--accent)" stroke="white" stroke-width="2"><title>{{dateText(p.measuredAt)}} · {{p.value}}</title></circle>
-<g v-if="points.length<=9||hover===i||i%Math.ceil(points.length/7)===0" text-anchor="middle" fill="currentColor"><text :y="p.y-13" font-size="14" font-weight="680">{{p.value}}{{p.abnormal?' !':''}}</text><text y="195" font-size="13">{{p.measuredAt.slice(5,10).replace('-','/')}}</text></g>
+<g v-if="points.length<=9||hover===i||i%Math.ceil(points.length/7)===0" text-anchor="middle" fill="currentColor"><text :y="p.y-13" font-size="14" font-weight="680">{{p.value}}{{p.abnormal==null?' *':p.abnormal?' !':''}}</text><text y="195" font-size="13">{{p.measuredAt.slice(5,10).replace('-','/')}}</text></g>
 </g></svg><p v-else class="blank">这段时间还没有测量记录</p>
-<div class="summary"><span>共 <b>{{points.length}}</b> 次</span><span>平均 <b>{{avg}}</b></span><span>超出范围 <b>{{abnormal}}</b> 次</span></div>`
+<div class="summary"><span>共 <b>{{points.length}}</b> 次</span><span>平均 <b>{{avg}}</b></span><span>超出范围 <b>{{abnormal}}</b> 次</span><span v-if="unassessed">* 未评估 <b>{{unassessed}}</b> 次</span></div>`
 const filters=`<div class="row controls"><label>指标<select v-model="metric" @change="liveStats=null"><option v-for="(m,k) in metrics" :value="k">{{m[0]}}</option></select></label><label>开始日期<date-field v-model="start" @change="liveStats=null"/></label><label>结束日期<date-field v-model="end" @change="liveStats=null"/></label><button @click="query">查询</button></div>`
 const news=`<button class="entry" v-for="n in db.notices.slice(0,page==='home'?3:db.notices.length)" @click="open('article',n)"><span>{{n.title}}</span><small>{{dateText(n.createdAt).slice(0,10)}}　↗</small></button><p v-if="!db.notices.length">暂时没有公告</p>`
 export const layout=`
@@ -71,7 +71,7 @@ export const layout=`
 ${filters}<template v-if="page==='stats'">${graph}</template>
 <h2>测量明细 · {{elder.displayName}}</h2>
 <table><thead><tr><th>测量时间</th><th>指标</th><th>数值</th><th>数据来源</th><th>预警</th></tr></thead>
-<tbody><tr v-for="r in filtered"><td>{{dateText(r.measuredAt)}}</td><td>{{metrics[r.metric][0]}}</td><td>{{r.value}} {{metrics[r.metric][1]}}</td><td>{{source[r.source]}}</td><td :class="{warn:r.abnormal}">{{r.abnormal?'超出范围':'未触发'}}</td></tr></tbody></table>
+<tbody><tr v-for="r in filtered"><td>{{dateText(r.measuredAt)}}</td><td>{{metrics[r.metric][0]}}</td><td>{{r.value}} {{metrics[r.metric][1]}}</td><td>{{source[r.source]}}</td><td :class="{warn:r.abnormal}">{{r.abnormal==null?'未评估':r.abnormal?'超出范围':'正常'}}</td></tr></tbody></table>
 <p v-if="!filtered.length">暂无匹配记录，请调整指标或日期</p>
 <button v-if="doctor" @click="open('report')" :disabled="!points.length">撰写报告</button></section>
 <section class="glass pad" v-else-if="page==='archive'"><div class="between"><h2>{{elder.displayName}}的档案</h2><button v-if="doctor" @click="open('profile',profile)">编辑档案</button></div>
@@ -131,7 +131,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <label>数值 · {{metrics[form.metric][1]}}<input v-model.number="form.value" type="number" step="0.01" required :min="metrics[form.metric][2]" :max="metrics[form.metric][3]" :placeholder="metrics[form.metric].slice(2).join(' – ')"></label></template>
 <template v-else><small v-if="!live">当前范围　{{db.limits[eid+form.metric]?.join(' — ')||'未设置'}}</small><label>下限<input v-model.number="form.lower" type="number" required step=".01"></label><label>上限<input v-model.number="form.upper" type="number" required step=".01"></label></template></template>
 <template v-if="panel==='profile'"><label>身高 cm<input v-model.number="form.heightCm" type="number" min="1" max="260" step=".1" required></label><label>血型<input v-model="form.bloodType"></label><label>病史<textarea v-model="form.medicalHistory"></textarea></label><label>过敏史<textarea v-model="form.allergyHistory"></textarea></label></template>
-<template v-if="panel==='report'"><b>{{elder.displayName}} · {{metrics[metric][0]}}</b><small>{{start}} 至 {{end}}</small><div>{{points.length}} 次记录　均值 {{avg}} {{metrics[metric][1]}}　异常 {{abnormal}} 次</div>
+<template v-if="panel==='report'"><b>{{elder.displayName}} · {{metrics[metric][0]}}</b><small>{{start}} 至 {{end}}</small><div>{{points.length}} 次记录　均值 {{avg}} {{metrics[metric][1]}}　异常 {{abnormal}} 次　未评估 {{unassessed}} 次</div>
 <label>医生建议<textarea v-model="form.advice" required></textarea></label>
 <label>收件人<select v-if="!live" v-model="form.recipientId" required><option v-for="r in recipients" :value="r.userId">{{r.displayName}}</option></select>
 <input v-else required pattern="[0-9]+" v-model="form.recipientId" :placeholder="'老人 ID '+eid+' 或已绑定家属 ID'"></label></template>

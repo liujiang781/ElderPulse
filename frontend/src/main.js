@@ -69,6 +69,7 @@ const app=createApp({
  filtered(){return this.list.filter(r=>r.metric===this.metric&&(!this.start||r.measuredAt.slice(0,10)>=this.start)&&(!this.end||r.measuredAt.slice(0,10)<=this.end))},
  points(){return this.liveStats?.points||[...this.filtered].reverse()},
  avg(){return this.points.length?(this.points.reduce((s,r)=>s+Number(r.value),0)/this.points.length).toFixed(2):'—'},
+ unassessed(){return this.points.filter(r=>r.abnormal==null).length},
  abnormal(){return this.points.filter(r=>r.abnormal).length},
  chart(){const p=this.points.map(x=>Number(x.value)),min=Math.min(...p),span=Math.max(...p)-min
  return this.points.map((r,i)=>({...r,x:p.length===1?330:34+i*592/(p.length-1),y:span?152-116*(p[i]-min)/span:92}))},
@@ -144,12 +145,12 @@ const app=createApp({
  }else{
  if(this.list.some(x=>x.metric===metric&&Math.abs(Date.parse(x.measuredAt)-Date.parse(measuredAt))<=60000)&&!confirm('一分钟内已有记录，确认保留两次？'))return
  const b=this.db.limits[e+metric];alert=b&&(value<b[0]||value>b[1])
- const item={...payload,id:ids(),source:this.user.role,elderId:e,enteredBy:this.uid,abnormal:!!alert}
+ const item={...payload,id:ids(),source:this.user.role,elderId:e,enteredBy:this.uid,abnormal:alert??null}
  this.db.items.push(item)
  if(alert){this.db.alerts.unshift({...item,metricValue:value,alertId:item.id,status:'PENDING',createdAt:now()});this.db.users.filter(u=>u.elderId===e&&u.role==='DOCTOR').forEach(u=>this.notify(u.userId,'新增异常测量 · '+metrics[metric][0]))}
  }
  this.metric=metric;this.end=time.slice(0,10);this.start=day(this.end,-29);this.liveStats=null
- await this.completeAction(alert?'已保存，测量值超出设定范围':'测量已保存')
+ await this.completeAction(alert==null?'已保存，尚无阈值，未评估':alert?'已保存，测量值超出设定范围':'测量已保存')
  })},
  update(kind,obj={}){this.run(async()=>{
  const f=this.form,e=this.eid,p='/elders/'+e,db=this.db
@@ -189,7 +190,7 @@ const app=createApp({
  if(!confirm('确认发送给 '+this.name(f.recipientId)+'？'))return
  const body={start:this.start,end:day(this.end,1),metric:this.metric,advice:f.advice,recipientId:f.recipientId}
  await act(p+'/reports','POST',body,()=>{
- db.reports.unshift({...body,elderId:e,author:this.uid,startDate:this.start,endDate:this.end,sentAt:now(),summary:metrics[this.metric][0]+' · '+this.points.length+' 次测量，均值 '+this.avg+' '+metrics[this.metric][1]+'，异常 '+this.abnormal+' 次'})
+ db.reports.unshift({...body,elderId:e,author:this.uid,startDate:this.start,endDate:this.end,sentAt:now(),summary:metrics[this.metric][0]+' · '+this.points.length+' 次测量，均值 '+this.avg+' '+metrics[this.metric][1]+'，异常 '+this.abnormal+' 次，未评估 '+this.unassessed+' 次'})
  this.notify(f.recipientId,'收到新的健康建议报告')})
  }
  await this.completeAction(kind==='report'?'报告已发送':'操作成功')

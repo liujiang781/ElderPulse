@@ -1,7 +1,7 @@
 // Node 24 本机启动器。只向固定的本机 Spring Boot 服务转发同源请求。
 import {createServer,request} from 'node:http'
 import {readFile} from 'node:fs/promises'
-const types={js:'text/javascript',html:'text/html',css:'text/css',ttf:'font/ttf'}
+const types={js:'text/javascript',html:'text/html',css:'text/css',ttf:'font/ttf',woff2:'font/woff2'}
 export function server(target='http://127.0.0.1:8080'){
  return createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')
@@ -22,8 +22,8 @@ export function server(target='http://127.0.0.1:8080'){
     return req.pipe(fwd)
   }
   if(req.method!=='GET')return res.writeHead(405).end()
-  const path=req.url==='/'?'/index.html':req.url==='/fonts/HarmonyOS_Sans_SC.ttf'?'/public'+req.url:req.url
-  if(!/^\/(index\.html|public\/fonts\/HarmonyOS_Sans_SC\.ttf|public\/vendor\/vue\.js|src\/[a-z]+\.(js|css))$/.test(path))return res.writeHead(404).end()
+  const path=req.url==='/'?'/index.html':req.url.startsWith('/fonts/')?'/public'+req.url:req.url
+  if(!/^\/(index\.html|public\/fonts\/(?:HarmonyOS_Sans_SC\.ttf|Outfit\.ttf|afacad_flux\.woff2|AlimamaShuHeiTi-Bold\.woff2)|public\/vendor\/vue\.js|src\/[a-z]+\.(js|css))$/.test(path))return res.writeHead(404).end()
   try{
    let data=await readFile(new URL('.'+path,import.meta.url))
    if(path==='/index.html')data=data.toString().replace('<script type=', '<script src="/public/vendor/vue.js"></script><script type=')
