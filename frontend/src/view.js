@@ -81,7 +81,10 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div class="entry" v-for="a in alerts"><span>{{dateText(a.createdAt)}}　{{metrics[a.metric][0]}}　<b>{{a.metricValue}} {{metrics[a.metric][1]}}</b></span><button v-if="a.status!=='HANDLED'" @click="update('handle',a)">标为已处理</button><small v-else>已处理</small></div><p v-if="!alerts.length">暂无异常预警</p></section>
 <section class="glass pad" v-else-if="page==='reports'">
 <template v-if="doctor">${filters}<div class="between"><h2>{{elder.displayName}} · {{metrics[metric][0]}} · {{points.length}} 次</h2>
-<button class="primary" :disabled="!points.length" @click="open('report')">撰写建议报告</button></div></template>
+<button class="primary" :disabled="!points.length" @click="open('report')">撰写建议报告</button></div>
+<h2>草稿箱 · {{drafts.length}}</h2>
+<button class="entry" v-for="r in drafts" :key="r.reportId" @click="editDraft(r)"><span>{{r.start}} 起　{{r.advice?.slice(0,32)||'未填写建议'}}</span><b>继续编辑 →</b></button>
+<small v-if="!drafts.length">撰写时可先保存草稿，发送前仅自己可见。</small></template>
 <h2>{{doctor?'已发送':'收到的报告'}}</h2>
 <details v-for="r in inbox" :key="r.reportId||r.sentAt"><summary>{{dateText(r.sentAt)}}　{{r.summary}}　{{doctor?'→ '+name(r.recipientId):''}}</summary><p>统计期间　{{r.startDate}} 至 {{r.endDate}}</p><h3>医生建议</h3><p>{{r.advice}}</p></details>
 <p v-if="!inbox.length">暂无报告</p></section>
@@ -131,10 +134,15 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <label>数值 · {{metrics[form.metric][1]}}<input v-model.number="form.value" type="number" step="0.01" required :min="metrics[form.metric][2]" :max="metrics[form.metric][3]" :placeholder="metrics[form.metric].slice(2).join(' – ')"></label></template>
 <template v-else><small v-if="!live">当前范围　{{db.limits[eid+form.metric]?.join(' — ')||'未设置'}}</small><label>下限<input v-model.number="form.lower" type="number" required step=".01"></label><label>上限<input v-model.number="form.upper" type="number" required step=".01"></label></template></template>
 <template v-if="panel==='profile'"><label>身高 cm<input v-model.number="form.heightCm" type="number" min="1" max="260" step=".1" required></label><label>血型<input v-model="form.bloodType"></label><label>病史<textarea v-model="form.medicalHistory"></textarea></label><label>过敏史<textarea v-model="form.allergyHistory"></textarea></label></template>
-<template v-if="panel==='report'"><b>{{elder.displayName}} · {{metrics[metric][0]}}</b><small>{{start}} 至 {{end}}</small><div>{{points.length}} 次记录　均值 {{avg}} {{metrics[metric][1]}}　异常 {{abnormal}} 次　未评估 {{unassessed}} 次</div>
-<label>医生建议<textarea v-model="form.advice" required></textarea></label>
+<template v-if="panel==='report'">
+<template v-if="form.reportId"><b>{{elder.displayName}} · 草稿 · 全部指标</b>
+<div class="row"><label>开始日期<date-field v-model="form.start" required/></label><label>结束日期<date-field v-model="form.last" required/></label></div></template>
+<template v-else><b>{{elder.displayName}} · {{metrics[metric][0]}}</b><small>{{start}} 至 {{end}}</small><div>{{points.length}} 次记录　均值 {{avg}} {{metrics[metric][1]}}　异常 {{abnormal}} 次　未评估 {{unassessed}} 次</div>
+<small>直接发送仅统计当前指标。保存为草稿后，将汇总该时段全部指标。</small></template>
+<label>医生建议<textarea v-model="form.advice" maxlength="2000" required></textarea></label>
 <label>收件人<select v-if="!live" v-model="form.recipientId" required><option v-for="r in recipients" :value="r.userId">{{r.displayName}}</option></select>
-<input v-else required pattern="[0-9]+" v-model="form.recipientId" :placeholder="'老人 ID '+eid+' 或已绑定家属 ID'"></label></template>
+<input v-else required pattern="[0-9]+" v-model="form.recipientId" :placeholder="'老人 ID '+eid+' 或已绑定家属 ID'"></label>
+<button type="button" :disabled="busy" @click="update('draft')">保存草稿（无需收件人）</button></template>
 <template v-if="panel==='notice'"><label>标题<input required v-model="form.title"></label><label>正文<textarea required v-model="form.content"></textarea></label></template>
 <template v-if="panel==='user'"><label>姓名<input v-model.trim="form.displayName" required></label><label>账号<input v-model.trim="form.username" required></label><label v-if="live">初始密码<input type="password" autocomplete="new-password" required v-model="form.password"></label>
 <label>身份<select v-model="form.role"><option v-for="k in ['ELDER','FAMILY','DOCTOR']" :value="k">{{roles[k]}}</option></select></label></template>

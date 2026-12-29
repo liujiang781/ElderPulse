@@ -75,6 +75,7 @@ const app=createApp({
  return this.points.map((r,i)=>({...r,x:p.length===1?330:34+i*592/(p.length-1),y:span?152-116*(p[i]-min)/span:92}))},
  line(){return this.chart.map(p=>p.x+','+p.y).join(' ')},
  alerts(){return this.db.alerts.filter(a=>a.elderId===this.eid)},
+ drafts(){return (this.db.drafts||[]).filter(r=>this.doctor&&r.elderId===this.eid&&r.author===this.uid)},
  inbox(){return this.db.reports.filter(r=>r.elderId===this.eid&&(this.doctor?r.author===this.uid:r.recipientId===this.uid))},
  messages(){return this.db.msgs.filter(m=>m.senderId===this.uid&&m.receiverId===this.peer||m.receiverId===this.uid&&m.senderId===this.peer).sort((a,b)=>a.createdAt.localeCompare(b.createdAt))},
  notices(){return this.db.notes.filter(n=>n.to===this.uid)},
@@ -125,6 +126,7 @@ const app=createApp({
  if(['home','records','stats','reports'].includes(n))read('items',p+'/records',{elderId:e})
  if(this.doctor&&['home','alerts'].includes(n))read('alerts',p+'/alerts',{elderId:e})
  if(n==='archive')tasks.push(api.archive(e).then(x=>next.profiles[e]=x||{}))
+ if(n==='reports'&&this.doctor)read('drafts',p+'/reports/drafts',{elderId:e,author:this.uid})
  if(n==='reports')read('reports',p+'/reports',{elderId:e,author:this.uid})
  if(n==='chat'&&/^\d+$/.test(this.peer))read('msgs',api.historyPath(this.peer,e))
  }
@@ -152,6 +154,46 @@ const app=createApp({
  this.metric=metric;this.end=time.slice(0,10);this.start=day(this.end,-29);this.liveStats=null
  await this.completeAction(alert==null?'已保存，尚无阈值，未评估':alert?'已保存，测量值超出设定范围':'测量已保存')
  })},
+ editDraft(r){
+ this.open('report',{reportId:r.reportId,start:r.start,last:day(r.end,-1),advice:r.advice})
+ },
+ async writeDraft(send){
+ const f=this.form,e=this.eid,db=this.db,author=this.uid
+ const start=f.start??this.start,last=f.last??this.end
+ if(!start||!last||start>last)throw Error('请核对报告起止日期')
+ const body={start,end:day(last,1),advice:f.advice||''}
+ if(body.advice.length>2000)throw Error('建议最多 2000 字')
+ const rows=this.list.filter(x=>x.measuredAt.slice(0,10)>=start&&x.measuredAt.slice(0,10)<=last)
+ if(send){
+ if(!rows.length)throw Error('这段时间内没有测量记录，请调整日期')
+ if(!body.advice.trim()||!f.recipientId)throw Error('请填写建议并选择收件人')
+ if(!confirm('确认将全部指标的报告发送给 '+this.name(f.recipientId)+'？'))return
+ }
+ if(this.live){
+ const url='/elders/'+e+'/reports/drafts'
+ const path=f.reportId?url+'/'+encodeURIComponent(f.reportId):url
+ await api.request(path,f.reportId?'PUT':'POST',body)
+ if(send){
+ if(this.form!==f||this.eid!==e)return
+ try{await api.request(path+'/send','POST',{recipientId:f.recipientId})}
+ catch(err){throw Error('草稿已保存，发送未确认。'+(err.code===403?'请核对收件人和绑定关系':'请先查看已发送列表'))}
+ }
+ }else{
+ db.drafts??=[]
+ const reportId=f.reportId||String(Date.now())
+ const draft={...body,reportId,author,elderId:e}
+ db.drafts=db.drafts.filter(r=>r.reportId!==reportId)
+ if(send){
+ const summary=Object.entries(metrics).map(([key,[label]])=>{
+ const group=rows.filter(x=>x.metric===key)
+ return group.length?label+' · '+group.length+' 次，未评估 '+group.filter(x=>x.abnormal==null).length+' 次':''
+ }).filter(Boolean).join('；')
+ db.reports.unshift({...draft,summary,startDate:start,endDate:last,recipientId:f.recipientId,sentAt:now()})
+ this.notify(f.recipientId,'收到新的健康建议报告')
+ }else db.drafts.unshift(draft)
+ }
+ if(this.form===f)await this.completeAction(send?'报告已发送':'已保存到建议报告的草稿箱')
+ },
  update(kind,obj={}){this.run(async()=>{
  const f=this.form,e=this.eid,p='/elders/'+e,db=this.db
  const act=async(url,method,body,local)=>{if(this.live)await api.request(url,method,body);else local()}
@@ -185,6 +227,7 @@ const app=createApp({
  }
  if(kind==='unbind'){if(!confirm('解除后该用户将失去关联数据访问权，继续吗？'))return
  await act(p+'/relations/'+obj.relationId,'DELETE',null,()=>db.users.find(x=>x.userId===obj.userId).elderId=null)}
+ if(kind==='draft'||(kind==='report'&&f.reportId))return this.writeDraft(kind==='report')
  if(kind==='report'){
  if(!this.points.length||!f.advice?.trim()||!f.recipientId)throw Error('请核对数据、建议和收件人')
  if(!confirm('确认发送给 '+this.name(f.recipientId)+'？'))return
