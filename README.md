@@ -19,6 +19,8 @@ java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=dev,demo
 
 ## 环境与私有配置
 
+将项目交给其他同学时，可按[演示数据库复现说明](sql/README.md)在各自电脑初始化相同的虚构样例，再运行统计与验收 SQL。
+
 默认只监听本机，不连接数据库。dev 开启 [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html)，demo 提供虚构记录与规则预览。两者均只用于开发。详见[后端接入说明](docs/后端接入说明.md)。
 
 **不要把密码、密钥或真实数据库地址写入 src/main/resources 下的公共配置。** 这些文件会进入 Git 和 JAR。建议在 IDE 运行配置的环境变量中设置 DB_USER、DB_PASSWORD，可选 DB_URL。启用 mysql 后生效。Spring Boot 不自动读取 .env。
