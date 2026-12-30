@@ -69,6 +69,30 @@ if (business) {
     return request('/api/auth/login', { method: 'POST', body: { username, password }, status })
   }
 
+  test('F08/F09 按老人列出可选联系人，未授权时拒绝访问', async () => {
+    const path = '/api/elders/3/contacts'
+    await request(path, { status: 401 })
+    for (const [username, expected] of [
+      ['admin', null], ['doc_li', null],
+      ['doc_zhang', [['3', 'ELDER'], ['5', 'FAMILY']]],
+      ['elder_wang', [['1', 'DOCTOR']]], ['family_chen', [['1', 'DOCTOR']]],
+    ]) {
+      const { accessToken: token } = await login(username)
+      try {
+        const contacts = await request(path, { token, status: expected ? 200 : 403 })
+        if (expected) {
+          assert.deepEqual(contacts.map(c => [c.userId, c.role]), expected)
+          for (const c of contacts) {
+            assert.ok(c.displayName.trim())
+            assert.deepEqual(Object.keys(c).sort(), ['displayName', 'role', 'userId'])
+          }
+        }
+      } finally {
+        await request('/api/auth/logout', { method: 'POST', token })
+      }
+    }
+  })
+
   test('F01 四角色登录、当前身份及停用账号', async () => {
     for (const [username, role] of Object.entries(validRoles)) {
       const session = await login(username)

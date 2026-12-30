@@ -1,0 +1,7 @@
+connected ws://127.0.0.1:5173/ws/notifications
+connected ws://127.0.0.1:5173/ws/notifications
+live text ok
+image ok
+audio ok
+connected ws://127.0.0.1:5173/ws/notifications
+reconnect ok

@@ -40,7 +40,7 @@ SOURCE verify-demo.sql;
 
 以连接到各自电脑上的数据库为例，在本机或 IDE 中配置 `DB_URL=jdbc:mysql://127.0.0.1:3306/elder_pulse?serverTimezone=Asia/Shanghai`、`DB_USER` 与 `DB_PASSWORD`。请区分 MySQL 连接账号和网页演示账号。后者见 [seed.sql](seed.sql)。
 
-使用包含后端修复 `02651b6` 的版本启动。MySQL profile 按本地连接变量启用数据源。旧版 BE-01 的临时配置与复现结果归档在[测试报告](../docs/05-系统测试报告.md)，当前启动步骤见[后端接入说明](../docs/后端接入说明.md)。
+使用包含联系人接口的主分支 b313aa4 或兼容版本，更新后重新打包启动。MySQL profile 按本地连接变量启用数据源。旧版 BE-01 的临时配置与复现结果归档在[测试报告](../docs/05-系统测试报告.md)，当前启动步骤见[后端接入说明](../docs/后端接入说明.md)。
 
 构建后从仓库根目录启动。业务接口可在 `http://127.0.0.1:8080/swagger-ui/index.html` 验证。
 
@@ -48,3 +48,15 @@ SOURCE verify-demo.sql;
 mvn -f backend/pom.xml package
 java -jar backend/target/elderpulse-0.1.0.jar --spring.profiles.active=dev,mysql
 ```
+
+
+## 修复旧演示会话
+
+新导入的样例无需修复。旧版数据库里王建国的家属陈晓与医生张伟之间有两条无文件的媒体占位消息。先备份并确认当前实例为课程演示库，在仓库根目录连接 MySQL 后运行以下语句。
+
+```sql
+USE elder_pulse;
+SOURCE sql/repair-demo-chat.sql;
+```
+
+两个返回值分别表示消息 3、4 的更新数量。原始旧库各为 1，重复运行各为 0。刷新对话即可看到文字消息。已上传的真实附件仍需独立备份和迁移。

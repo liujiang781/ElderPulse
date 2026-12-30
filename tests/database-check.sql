@@ -51,5 +51,6 @@ SELECT 'DB09/报告草稿与收件人',
         AND (SELECT COUNT(*) FROM health_report WHERE status = 'SENT' AND receiver_id = 5 AND sent_at >= created_at) = 1)
 UNION ALL
 SELECT 'DB10/会话老人归属',
-       (COUNT(*) = 5 AND COUNT(CASE WHEN elder_user_id = 3 AND (sender_id = 5 OR receiver_id = 5) THEN 1 END) = 2)
+       (COUNT(*) = 5 AND COUNT(CASE WHEN content_type IN ('IMAGE','VOICE') AND NULLIF(TRIM(attachment_url), '') IS NULL THEN 1 END) = 0
+        AND COUNT(CASE WHEN elder_user_id = 3 AND (sender_id = 5 OR receiver_id = 5) THEN 1 END) = 2)
 FROM chat_message;

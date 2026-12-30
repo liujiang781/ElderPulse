@@ -1,0 +1,2 @@
+app1 2026-12-30T10:41:28.775+08:00  INFO [traceId=2fb12344-014e-44b7-bc6e-17f651115a54] 51412 --- [elderpulse] [.1-18561-exec-6] c.elderpulse.config.RequestTraceFilter   : POST /api/conversations/{peer}/messages status=200 durationMs=35
+app2 2026-12-30T10:41:28.792+08:00  INFO [traceId=2fb12344-014e-44b7-bc6e-17f651115a54] 53532 --- [elderpulse] [ationListener-1] c.e.modules.chat.service.RedisRelay      : 收到跨实例通知 type=MESSAGE

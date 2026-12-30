@@ -1,0 +1,3 @@
+count(*)	count(distinct h.record_id)	sum(h.is_abnormal)	count(distinct a.alert_id)	count(distinct n.notification_id)	original_elder
+100	100	NULL	0	0	0
+1	1	1	1	1	1
