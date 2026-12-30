@@ -333,15 +333,6 @@ SOFTWARE.
 .shell[data-role=FAMILY] .plot circle{fill:color-mix(in srgb,var(--orange) 69%,var(--accent))}
 .shell[data-role=FAMILY] .plot polyline{stroke:color-mix(in srgb,var(--orange) 42%,var(--accent))}
 
-/* Keep the three pools moving when WebGL is unavailable. */
-@media(prefers-reduced-motion:no-preference){
- .bits[data-effect=grainient].still{inset:-10%;width:120%;height:120%;animation:familyFloat 16s ease-in-out infinite alternate}
-}
-@keyframes familyFloat{
- 0%{transform:translate(-4%,3%)}
- 48%{transform:translate(2%,-4%)}
- 100%{transform:translate(5%,2%)}
-}
 /* 登录页 */
 .shell[data-role=LOGIN]{
  background:radial-gradient(ellipse 66% 68% at 10% 99%,color-mix(in srgb,var(--sky) 62%,white),transparent),

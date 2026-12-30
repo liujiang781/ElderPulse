@@ -1483,7 +1483,43 @@ function startBits(el,value){
  el.stopBits=()=>{stop?.();stop=null}
 }
 
-// Adapted from React Bits Grainient.jsx. Single pass, three soft pools with local pointer displacement.
+// Each bloom grows and fades into the next. Particle age always moves outward.
+function familyDust(canvas,amber,orange,third){
+ const layer=document.createElement('canvas')
+ const ctx=layer.getContext('2d')
+ if(!ctx)return null
+ canvas.after(layer)
+ const origins=[[.11,.74,.31],[.71,.10,.32],[.83,.86,.255]]
+ const dots=Array.from({length:540},(_,i)=>({
+  origin:origins[i%3],phase:Math.random(),angle:Math.random()*Math.PI*2,
+  duration:6+Math.random()*6,travel:.78+Math.random()*.88,
+  size:.9+Math.random()**3*2.6,bend:Math.random()*.54-.27,
+  color:Math.random()<.44?'#fff':i%3===0?(third||amber):Math.random()<.32?orange:amber
+ }))
+ function draw(t,w,h,cx,cy,power){
+  if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h}
+  ctx.clearRect(0,0,w,h)
+  for(const dot of dots){
+   const [ox,oy,r]=dot.origin
+   const age=(dot.phase+t/dot.duration)%1
+   const a=dot.angle+dot.bend*Math.sin(age*4+dot.angle)
+   const distance=h*r*dot.travel*(.04+age*(1.35-.35*age))
+   let x=ox*w+Math.cos(a)*distance,y=oy*h+Math.sin(a)*distance
+   if(x<0||y<0||x>w||y>h)continue
+   const dx=x-cx*w,dy=y-(1-cy)*h
+   const push=power*.38*Math.exp(-(dx*dx+dy*dy)/(.05*h*h))
+   x+=dx*push;y+=dy*push
+   ctx.globalAlpha=.86*Math.sin(Math.PI*age)**1.4
+   ctx.fillStyle=dot.color
+   ctx.beginPath()
+   ctx.arc(x,y,dot.size*(1-.35*age),0,Math.PI*2)
+   ctx.fill()
+  }
+ }
+ return {draw,remove:()=>layer.remove()}
+}
+
+// Adapted from React Bits Grainient.jsx. Staggered diffusion with local pointer displacement.
 function mountGrainient(canvas,base,glow,amber,orange,third){
 const VERTEX = `#version 300 es
 out vec2 vUv;
@@ -1535,12 +1571,19 @@ float hash(vec2 p) {
 }
 
 
+float bloom(float d2,float age){
+ float spread=.38+1.12*age;
+ float fade=smoothstep(0.,.26,age)*(1.-smoothstep(.52,1.,age));
+ return fade*exp(-d2/(spread*spread));
+}
 float pool(vec2 p,vec2 center,float radius,float phase){
- vec2 delta=(p-center)*vec2(uAspect,1.)+vec2(.135,.085)*vec2(sin(uTime*.83+phase),cos(uTime*.67+phase));
- return exp(-dot(delta,delta)/(radius*radius));
+ vec2 delta=(p-center)*vec2(uAspect,1.)/radius;
+ float d2=dot(delta,delta);
+ float age=fract(uTime*.28+phase*.237);
+ return .38*exp(-d2/.56)+.67*(bloom(d2,age)+bloom(d2,fract(age+.5)));
 }
 void main(){
- vec2 uv=vUv+.17*drift(vUv*vec2(uAspect,1.)*2.45+vec2(2.7,1.3),uTime);
+ vec2 uv=vUv+.125*drift(vUv*vec2(uAspect,1.)*2.45+vec2(2.7,1.3),uTime);
  vec2 d=vUv-uCursor.xy;
  vec2 dist=d*vec2(uAspect,1.);
  uv-=d*.66*uCursor.z*exp(-dot(dist,dist)/.054);
@@ -1597,13 +1640,15 @@ const link = (gl, fragmentSource) => {
 
 
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false})
- if(!gl)return
- const pipeline=link(gl,FIELD)
- if(!pipeline)return
- const {program,uniforms:u}=pipeline
+ const pipeline=gl&&link(gl,FIELD)
+ const dust=familyDust(canvas,amber,orange,third)
+ if(!pipeline&&!dust)return
+ const {program,uniforms:u}=pipeline||{}
+ if(pipeline){
  gl.useProgram(program)
  for(const [key,color] of Object.entries({uBase:base,uGlow:glow,uAmber:amber,uOrange:orange,uThird:third||amber})){
   gl.uniform3fv(u[key],color.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255))
+ }
  }
  let frame,last=-100,lastMove=-Infinity,x=.5,y=.5,tx=x,ty=y,strength=0,active=false
  function move(e){
@@ -1625,9 +1670,32 @@ const link = (gl, fragmentSource) => {
   const k=1-Math.exp(-dt/100)
   x+=(tx-x)*k;y+=(ty-y)*k
   strength+=((active?1:0)-strength)*(1-Math.exp(-dt/(active?160:360)))
-  gl.uniform3f(u.uCursor,x,y,strength)
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
+  dust?.draw(t*.001,w,h,x,y,strength)
+  if(!pipeline){
+   const ctx=canvas.getContext('2d')
+   if(!ctx)return
+   if(canvas.width!==480||canvas.height!==Math.round(480*h/w)){
+    canvas.width=480;canvas.height=Math.round(480*h/w)
+   }
+   ctx.fillStyle=base;ctx.fillRect(0,0,canvas.width,canvas.height)
+   for(const [px,py,r,phase] of [[.11,.74,.31,1],[.71,.1,.32,2],[.83,.86,.255,4]]){
+    for(const offset of [0,.5]){
+     const age=(t*.0000896+phase*.237+offset)%1
+     const x=px*canvas.width,y=py*canvas.height
+     const gradient=ctx.createRadialGradient(x,y,0,x,y,r*canvas.height*(.6+age*1.35))
+     gradient.addColorStop(0,phase===1?(third||amber):amber)
+     if(phase!==1)gradient.addColorStop(.54,orange+'55')
+     gradient.addColorStop(1,'transparent')
+     ctx.globalAlpha=.85*Math.sin(Math.PI*age)**2
+     ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height)
+    }
+   }
+   ctx.globalAlpha=1
+   return
+  }
+  gl.uniform3f(u.uCursor,x,y,strength)
   const scale=Math.min(1,Math.sqrt(1050000/(w*h)))
   const rw=Math.round(w*scale),rh=Math.round(h*scale)
   if(canvas.width!==rw||canvas.height!==rh){
@@ -1643,7 +1711,8 @@ const link = (gl, fragmentSource) => {
   window.removeEventListener('pointermove',move)
   window.removeEventListener('blur',leave)
   document.documentElement.removeEventListener('pointerleave',leave)
-  gl.deleteProgram(program)
-  if(!canvas.isConnected)gl.getExtension('WEBGL_lose_context')?.loseContext()
+  dust?.remove()
+  if(pipeline)gl.deleteProgram(program)
+  if(gl&&!canvas.isConnected)gl.getExtension('WEBGL_lose_context')?.loseContext()
  }
 }
