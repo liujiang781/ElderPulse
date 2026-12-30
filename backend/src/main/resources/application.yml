@@ -19,6 +19,25 @@ server:
   address: "127.0.0.1"
   port: 8080
 
+management:
+  server:
+    address: "127.0.0.1"
+    port: 0
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      show-details: never
+  health:
+    redis:
+      enabled: false
+
+logging:
+  pattern:
+    level: "%5p [traceId=%X{traceId:-none}]"
+
 springdoc:
   api-docs:
     enabled: false
@@ -26,6 +45,7 @@ springdoc:
     enabled: false
 
 elderpulse:
+  notification-channel: "elderpulse:v1:notifications:${spring.data.redis.database:0}"
   origins: "http://localhost:5173,http://127.0.0.1:5173"
   upload-dir: "${UPLOAD_DIR:./uploads}"
 
@@ -36,6 +56,16 @@ sa-token:
   is-read-body: false
   timeout: 7200
   is-share: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "mysql & redis"
+management:
+  health:
+    redis:
+      enabled: true
 
 ---
 # 只有非 MySQL 环境跳过数据源，避免 demo 启动时要求数据库凭据。

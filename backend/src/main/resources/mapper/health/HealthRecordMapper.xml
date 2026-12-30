@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.elderpulse.modules.health.mapper.HealthRecordMapper">
+    <select id="summarize" resultType="cn.elderpulse.modules.health.mapper.HealthRecordMapper$Summary">
+        select m.metric_code as code, m.unit, count(r.record_id) as samples,
+               sum(r.metric_value) as total,
+               count(case when r.is_abnormal=1 then 1 end) as abnormal,
+               count(r.record_id)-count(r.is_abnormal) as unassessed
+        from metric_dict m
+        left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id
+            and r.measured_at &gt;= #{start} and r.measured_at &lt; #{end}
+        where m.status=1
+        <if test="metric != null">and m.metric_code=#{metric}</if>
+        group by m.metric_id, m.metric_code, m.unit
+        order by m.metric_id
+    </select>
     <select id="recordContext" resultType="cn.elderpulse.modules.health.domain.RecordContext">
         select m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max,
                t.lower_limit, t.upper_limit, min(r.metric_value) min_value, max(r.metric_value) max_value
