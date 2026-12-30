@@ -1,0 +1,20 @@
+PASS admin
+PASS 管理账号与关系
+PASS elder_wang
+PASS doc_zhang
+PASS family_chen
+PASS 老人只读档案
+PASS 老人录入异常 169
+PASS 家属回查
+PASS 医生处置
+PASS 私有草稿
+PASS 报告指定家属可读，老人不可见
+PASS 实时聊天保留输入
+PASS 图片收取解码
+PASS WebM 录音解码
+PASS 断线重连与消息补收
+PASS 公告发布、阅读与撤下
+family_chen 403 /api/elders/3/contacts
+PASS 解绑后原令牌被拒，输入框已关闭
+PASS 重新绑定，原会话恢复
+PASS 四角色退出

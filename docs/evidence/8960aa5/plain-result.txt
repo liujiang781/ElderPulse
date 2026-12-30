@@ -1,0 +1,7 @@
+{"endpoint":"archive","concurrency":50,"requests":200,"failures":0,"meanMs":57,"p90Ms":90,"maxMs":115,"successfulRequestsPerSecond":785.3,"errors":{}}
+{"endpoint":"stats","concurrency":50,"requests":200,"failures":0,"meanMs":50,"p90Ms":68,"maxMs":90,"successfulRequestsPerSecond":927.8,"errors":{}}
+{"endpoint":"record","concurrency":50,"requests":200,"failures":0,"meanMs":381,"p90Ms":478,"maxMs":595,"successfulRequestsPerSecond":116.9,"errors":{}}
+{"endpoint":"archive","concurrency":100,"requests":400,"failures":0,"meanMs":56,"p90Ms":80,"maxMs":100,"successfulRequestsPerSecond":1706.7,"errors":{}}
+{"endpoint":"stats","concurrency":100,"requests":400,"failures":0,"meanMs":54,"p90Ms":72,"maxMs":91,"successfulRequestsPerSecond":1726.8,"errors":{}}
+{"endpoint":"record","concurrency":100,"requests":400,"failures":0,"meanMs":698,"p90Ms":992,"maxMs":1400,"successfulRequestsPerSecond":121,"errors":{}}
+{"verifiedRecords":605,"verifiedAbnormal":605}

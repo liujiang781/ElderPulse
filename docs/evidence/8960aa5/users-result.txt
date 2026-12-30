@@ -1,0 +1,2 @@
+100 distinct users write + read passed, ms 721
+same measurement across roles: 200 + 409
