@@ -19,6 +19,11 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import cn.elderpulse.modules.chat.service.Inbox;
+import static org.mockito.Mockito.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -42,6 +47,49 @@ class MysqlWorkflowTest {
     @Autowired ObjectMapper json;
     @Autowired AlertRecordMapper alerts;
     @Autowired NotificationMapper notifications;
+    @Autowired JdbcTemplate jdbc;
+    @MockitoSpyBean Inbox inbox;
+
+    @Test void inclusiveWindowAndConfirmedConflict() throws Exception {
+        var doctor = login("doc_zhang");
+        var family = login("family_chen");
+        String path = "/api/elders/3/records";
+        String body = """
+                {"metric":"SYS_BP","unit":"mmHg","value":141,"measuredAt":"2025-02-05T12:00:00+08:00"}
+                """;
+        mvc.perform(post(path).header("Authorization", doctor).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.match").value("NEW"));
+        for (String time : new String[]{"11:59:00", "12:01:00"}) {
+            mvc.perform(post(path).header("Authorization", family).contentType(MediaType.APPLICATION_JSON)
+                    .content(body.replace("12:00:00", time))).andExpect(status().isConflict());
+        }
+        mvc.perform(post(path).header("Authorization", family).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("141", "142").replace("}", ",\"confirmDuplicate\":true}")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.match").value("CONFLICT"));
+        mvc.perform(post(path).header("Authorization", doctor).contentType(MediaType.APPLICATION_JSON)
+                .content(body.replace("12:00:00", "12:01:01"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.match").value("NEW"));
+    }
+
+    // 不使用测试外层事务，让真实服务事务在 HTTP 返回前完成回滚。
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void notificationFailureRollsBackAllThreeWrites() throws Exception {
+        var doctor = login("doc_zhang");
+        var counts = "select (select count(*) from health_record) records_total, "
+                + "(select count(*) from alert_record) alerts_total, (select count(*) from notification) notes_total";
+        var before = jdbc.queryForMap(counts);
+        doAnswer(call -> {
+            call.callRealMethod();
+            throw new IllegalStateException("模拟通知写入后的异常");
+        }).when(inbox).notify(anyLong(), anyString(), eq("ALERT"), anyLong());
+        mvc.perform(post("/api/elders/3/records").header("Authorization", doctor)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                  {"metric":"SYS_BP","unit":"mmHg","value":141,"measuredAt":"2025-02-06T12:00:00+08:00"}
+                  """)).andExpect(status().isInternalServerError());
+        verify(inbox).notify(anyLong(), anyString(), eq("ALERT"), anyLong());
+        assertEquals(before, jdbc.queryForMap(counts));
+    }
 
     String login(String name) throws Exception {
         var response=mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
@@ -50,11 +98,41 @@ class MysqlWorkflowTest {
         return "Bearer "+json.readTree(response.getContentAsByteArray()).at("/data/accessToken").asText();
     }
 
+    @Test void elderAndBoundFamilyCanReadArchiveAndTrendsButCannotEditArchive() throws Exception {
+        String elder = login("elder_wang"), family = login("family_chen");
+        String stats = "/stats?metric=SYS_BP&start=2026-12-20&end=2026-12-26";
+        for (String auth : new String[]{elder, family}) {
+            mvc.perform(get("/api/elders/3/archive").header("Authorization", auth)).andExpect(status().isOk());
+            mvc.perform(get("/api/elders/3" + stats).header("Authorization", auth))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.count").value(6))
+                    .andExpect(jsonPath("$.data.average").value(126.83))
+                    .andExpect(jsonPath("$.data.abnormalCount").value(2));
+            mvc.perform(get("/api/elders/4" + stats).header("Authorization", auth))
+                    .andExpect(status().isForbidden());
+            mvc.perform(put("/api/elders/3/archive").header("Authorization", auth)
+                    .contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isForbidden());
+        }
+
+        // 解绑不要求家属重新登录。同一令牌应立即失去权限，老人本人的访问不受影响。
+        mvc.perform(delete("/api/elders/3/relations/F-1").header("Authorization", login("admin")))
+                .andExpect(status().isOk());
+        for (String path : new String[]{"/api/elders/3/archive", "/api/elders/3" + stats}) {
+            mvc.perform(get(path).header("Authorization", family)).andExpect(status().isForbidden());
+            mvc.perform(get(path).header("Authorization", elder)).andExpect(status().isOk());
+        }
+    }
+
     @Test void loginAndRoles() throws Exception {
         mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"disabled_demo\",\"password\":\"ElderPulse@2026\"}"))
                 .andExpect(status().isUnauthorized());
         var admin=login("admin");
+        mvc.perform(get("/api/elders").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].elderId").value("3"))
+                .andExpect(jsonPath("$.data[0].displayName").isNotEmpty());
+        mvc.perform(get("/api/elders/3/relations").header("Authorization",admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").isNotEmpty());
         mvc.perform(get("/api/users?role=ELDER").header("Authorization",admin))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.items[0].passwordHash").doesNotExist());

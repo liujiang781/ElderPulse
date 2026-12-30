@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.elderpulse.modules.health.mapper.HealthRecordMapper">
+    <select id="recordContext" resultType="cn.elderpulse.modules.health.domain.RecordContext">
+        select m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max,
+               t.lower_limit, t.upper_limit, min(r.metric_value) min_value, max(r.metric_value) max_value
+        from metric_dict m
+        left join threshold_config t on t.metric_id=m.metric_id and t.elder_user_id=#{elder}
+        left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id
+            and r.measured_at between #{start} and #{end}
+        where m.metric_code=#{code} and m.status=1
+        group by m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max, t.lower_limit, t.upper_limit
+    </select>
     <select id="history" resultType="cn.elderpulse.modules.health.model.response.HealthRecordResponse">
         select cast(record_id as char) recordId,metric_code metric,metric_value as `value`,unit,
         measured_at measuredAt,source,is_abnormal abnormal from health_record join metric_dict using(metric_id)

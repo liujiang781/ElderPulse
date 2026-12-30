@@ -21,13 +21,19 @@ public class AttachmentStore {
     }
 
     public AttachmentResponse save(Conversation conversation, MultipartFile file) throws IOException {
-        Path dir = Files.createDirectories(conversationDir(conversation));
         if (file.getSize() > LIMIT) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE);
         byte[] bytes = file.getBytes();
         String type = detect(bytes);
         // 不采用客户端文件名。会话目录和随机 ID 共同限定附件的访问范围。
         UUID id = UUID.randomUUID();
-        Files.write(dir.resolve(id.toString()), bytes, StandardOpenOption.CREATE_NEW);
+        Path dir = Files.createDirectories(conversationDir(conversation));
+        Path temp = Files.createTempFile(dir, "upload-", ".part");
+        try {
+            Files.write(temp, bytes);
+            Files.move(temp, dir.resolve(id.toString()));
+        } finally {
+            Files.deleteIfExists(temp);
+        }
         return new AttachmentResponse(id, type, bytes.length);
     }
 

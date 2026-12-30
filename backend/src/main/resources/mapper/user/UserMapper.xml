@@ -4,6 +4,7 @@
     <select id="elders" resultType="cn.elderpulse.modules.user.model.response.ElderResponse">
         select cast(e.user_id as char) elderId,e.real_name displayName from sys_user e
         where e.status=1 and e.role='ELDER' and (e.user_id=#{user}
+        or exists(select 1 from sys_user a where a.user_id=#{user} and a.status=1 and a.role='ADMIN')
         or exists(select 1 from family_binding where family_user_id=#{user} and elder_user_id=e.user_id and status=1)
         or exists(select 1 from doctor_elder where doctor_user_id=#{user} and elder_user_id=e.user_id and status=1))
         order by e.user_id

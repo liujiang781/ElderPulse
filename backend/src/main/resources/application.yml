@@ -1,4 +1,13 @@
 spring:
+  # 仅由 mysql + redis 配置显式注册会话 DAO，默认保留内存会话。
+  autoconfigure:
+    exclude: cn.dev33.satoken.dao.SaTokenDaoForRedisTemplate
+  data:
+    redis:
+      repositories:
+        enabled: false
+      connect-timeout: 2s
+      timeout: 2s
   application:
     name: elderpulse
   servlet:
@@ -35,4 +44,6 @@ spring:
     activate:
       on-profile: "!mysql"
   autoconfigure:
-    exclude: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - cn.dev33.satoken.dao.SaTokenDaoForRedisTemplate
