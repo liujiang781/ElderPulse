@@ -103,7 +103,7 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <section class="glass pad" v-else-if="page==='notices'">${news}</section>
 <section class="glass pad" v-else-if="page==='users'">
 <div class="between"><select v-model="roleFilter" aria-label="筛选身份"><option value="">全部身份</option><option v-for="(r,k) in roles" :value="k">{{r}}</option></select><input placeholder="搜索账号或姓名" v-model.trim="search"><button @click="open('user',{role:'ELDER'})">新建账号</button></div>
-<table><thead><tr><th>姓名</th><th>账号</th><th>身份</th><th>状态</th><th>操作</th></tr></thead><tbody><tr v-for="u in activeUsers"><td>{{u.displayName}}</td><td>{{u.username}}</td><td>{{roles[u.role]}}</td><td>{{u.enabled?'已启用':'已停用'}}</td><td><button :disabled="u.userId===uid" @click="update('toggle',u)">{{u.enabled?'停用':'启用'}}</button></td></tr></tbody></table></section>
+<table><thead><tr><th>姓名</th><th>账号</th><th>身份</th><th>状态</th><th>操作</th></tr></thead><tbody><tr v-for="u in activeUsers" :key="u.userId"><td>{{u.displayName}}</td><td>{{u.username}}</td><td>{{roles[u.role]}}</td><td>{{u.enabled?'已启用':'已停用'}}</td><td><button :disabled="u.userId===uid" @click="update('toggle',u)">{{u.enabled?'停用':'启用'}}</button></td></tr></tbody></table></section>
 <section class="glass pad" v-else-if="page==='relations'">
 <div class="between"><h2>{{elder?.displayName}} · 人员关系</h2><button :disabled="!elder" @click="open('bind')">绑定家属 / 分配医生</button></div><div class="entry" v-for="b in bindings">{{roles[b.type]}}　{{name(b.userId)}}<button @click="update('unbind',b)">解除关系</button></div><p v-if="!bindings.length">暂无关联</p></section>
 <section class="glass pad" v-else-if="page==='chat'">

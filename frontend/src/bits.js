@@ -823,7 +823,8 @@ return (container,canvas,{
       const s = settingsRef.current;
       view.width = Math.max(1, container.clientWidth);
       view.height = Math.max(1, container.clientHeight);
-      view.ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      // Bound the two PixelBlast passes independently of desktop DPI.
+      view.ratio = Math.min(.55, Math.sqrt(480000 / (view.width * view.height)));
       canvas.width = Math.max(1, Math.round(view.width * view.ratio));
       canvas.height = Math.max(1, Math.round(view.height * view.ratio));
       if (!mouse.ready) {
@@ -843,6 +844,11 @@ return (container,canvas,{
       const s = settingsRef.current;
       if (!visible && s.autoPauseOffscreen) return;
       if (document.hidden) return;
+      // Keep the browser free to scroll and filter at the display refresh rate.
+      if (last && now - last < 49) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = last ? clamp((now - last) / 1000, 0, 1 / 20) : 0;
       last = now;
       if (!reduce) elapsed += dt;
@@ -1470,7 +1476,7 @@ function startBits(el,value){
  const options={dpr:Math.min(devicePixelRatio,1.35),intro:false}
  let stop
  if(!still)try{
- stop=role==='FAMILY'?mountGrainient(canvas,sky,glint,shade,orange,third):role==='ADMIN'?mountPixelBlast(el,canvas,{...options,pixelSize:4,patternScale:2.8,patternDensity:1.16,color:sky,accentColor:glint,speed:.38,edgeFade:.12,glow:.52,twinkle:.29,autoRipple:0.09,variation:3})
+ stop=role==='FAMILY'?mountGrainient(canvas,sky,glint,shade,orange,third):role==='ADMIN'?mountPixelBlast(el,canvas,{...options,pixelSize:4,patternScale:2.8,patternDensity:1.16,color:sky,accentColor:glint,speed:.38,edgeFade:.12,glow:.52,twinkle:.29,autoRipple:6,variation:3})
  :mountScanner(el,canvas,{...options,lightMode:true,color1:sky,color2:shade,color3:glint,speed:.27,scanDirection:'horizontal',sweepSpeed:.14,bandDensity:9,ripple:.14,lineWidth:1.4,scanlineIntensity:.1,vignette:.08,grain:false,glow:.35,opacity:.84})
  }catch(e){console.warn('React Bits fallback',e)}
  el.classList.toggle('still',!stop)

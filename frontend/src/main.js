@@ -86,7 +86,7 @@ const app=createApp({
  css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--third':this.theme[9]?this.theme[10]:(this.doctor?"transparent":accent),'--orange':this.theme[11]||accent,'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
  watch:{finishes:{deep:true,handler(v){try{localStorage.setItem('ep-finish-1',JSON.stringify(v))}catch{}}},themes:{deep:true,handler(v){try{localStorage.setItem(themeKey,JSON.stringify(v))}catch{}}}},
- mounted(){if(location.protocol==='file:'){if(!this.user)this.uid='3';this.select()}document.addEventListener('pointermove',e=>{const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
+ mounted(){if(location.protocol==='file:'){if(!this.user)this.uid='3';this.select()}document.addEventListener('pointermove',e=>{if(this.admin)return;const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
  methods:{
  dateText,day,now,
  say(s){this.toast=s;clearTimeout(timer);timer=setTimeout(()=>this.toast='',3600)},
@@ -155,7 +155,7 @@ const app=createApp({
  const next=empty()
  const tasks=[]
  const read=(k,url,add={})=>tasks.push(this.pages(url).then(rows=>next[k]=rows.map(r=>({...r,...add}))))
- if(this.admin)read('users','/users')
+ if(this.admin&&['home','users','relations'].includes(n))read('users','/users')
  if(this.admin&&e&&n==='relations')tasks.push(api.request(p+'/relations').then(r=>{if(epoch===seq)this.relations=r}))
  if(['home','notices'].includes(n))read('notices','/notices')
  read('notes','/notifications',{to:this.uid})
