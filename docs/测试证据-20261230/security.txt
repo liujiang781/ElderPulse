@@ -1,0 +1,12 @@
+anonymous GET /api/elders/3/contacts HTTP 401 code=401 passwordHash=False
+anonymous GET /api/elders/3/archive HTTP 401 code=401 passwordHash=False
+admin GET /api/elders/3/contacts HTTP 403 code=403 passwordHash=False
+admin GET /api/elders/3/archive HTTP 403 code=403 passwordHash=False
+doc_zhang GET /api/elders/3/contacts HTTP 200 code=0 passwordHash=False
+doc_zhang GET /api/elders/3/archive HTTP 200 code=0 passwordHash=False
+family_chen GET /api/elders/3/contacts HTTP 200 code=0 passwordHash=False
+family_chen GET /api/elders/3/archive HTTP 200 code=0 passwordHash=False
+elder_wang GET /api/elders/3/contacts HTTP 200 code=0 passwordHash=False
+elder_wang GET /api/elders/3/archive HTTP 200 code=0 passwordHash=False
+doc_li GET /api/elders/3/contacts HTTP 403 code=403 passwordHash=False
+doc_li GET /api/elders/3/archive HTTP 403 code=403 passwordHash=False

@@ -1,0 +1,218 @@
+admin 200 /api/auth/login
+admin 200 /api/auth/me
+admin 200 /api/elders
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/notices
+admin 200 /api/notifications
+admin 200 /api/notifications
+admin 200 /api/users
+账号管理 EP / ADMIN
+2026年12月30日星期三
+账号管理
+刷新
+全部身份
+老人
+家属
+医生
+管理员
+新建账号
+姓名	账号	身份	状态	操作
+张伟	doc_zhang	医生	已启用	停用
+
+admin 200 /api/notifications
+admin 200 /api/elders/3/relations
+admin 200 /api/users
+关系管理 EP / ADMIN
+2026年12月30日星期三
+关系管理
+王建国 · 老人
+赵秀兰 · 老人
+刷新
+王建国 · 人员关系
+绑定家属 / 分配医生
+家属　陈晓
+解除关系
+医生　张伟
+解除关
+admin 200 /api/notifications
+admin 200 /api/notices
+社区资讯 EP / ADMIN
+2026年12月30日星期三
+社区资讯
+刷新
+发布公告
+冬季血压管理小知识
+2026-12-30　↗
+admin 200 /api/notifications
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/elders/3/relations
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/notices
+admin 200 /api/notifications
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/elders/3/relations
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/notices
+admin 200 /api/notifications
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/elders/3/relations
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/notices
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/elders/3/relations
+admin 200 /api/users
+admin 200 /api/notifications
+admin 200 /api/notifications
+admin 200 /api/notices
+NAV ms 35,38,35,42,36,37,36,30,29,33,39,38
+elder_wang 200 /api/auth/login
+elder_wang 200 /api/auth/me
+elder_wang 200 /api/elders
+elder_wang 200 /api/notices
+elder_wang 200 /api/notifications
+elder_wang 200 /api/elders/3/records
+elder_wang 200 /api/notifications
+elder_wang 200 /api/elders/3/archive
+elder_wang 200 /api/notifications
+健康档案 2026年12月30日星期三
+健康档案
+刷新
+王建国的档案
+身高 (cm)
+170
+血型
+A
+既往病史
+高血压病史五年，规律服药
+过敏史
+青霉素过敏
+elder_wang 200 /api/notifications
+elder_wang 200 /api/elders/3/records
+测量记录 2026年12月30日星期三
+测量记录
+刷新
+记录测量
+指标
+收缩压
+舒张压
+空腹血糖
+心率
+体重
+开始日期
+结束日期
+查询
+测量明细 · 王建国
+测量时间	指标	数值	数据来源	预警
+20
+doc_zhang 200 /api/auth/login
+doc_zhang 200 /api/auth/me
+doc_zhang 200 /api/elders
+doc_zhang 200 /api/notices
+doc_zhang 200 /api/notifications
+doc_zhang 200 /api/elders/3/records
+doc_zhang 200 /api/elders/3/alerts
+doc_zhang 200 /api/notifications
+doc_zhang 200 /api/elders/3/alerts
+doc_zhang 200 /api/notifications
+doc_zhang 200 /api/elders/3/alerts
+异常预警 2026年12月30日星期三
+异常预警
+王建国 · 老人
+刷新
+预警记录 · 王建国
+设置阈值
+2026-12-30 10:11　空腹血糖　7.6 mmol/L
+标为已处理
+2026-12-
+doc_zhang 200 /api/notifications
+doc_zhang 200 /api/elders/3/contacts
+doc_zhang 200 /api/elders/3/records
+趋势分析 2026年12月30日星期三
+趋势分析
+王建国 · 老人
+刷新
+记录测量
+指标
+收缩压
+舒张压
+空腹血糖
+心率
+体重
+开始日期
+结束日期
+查询
+收缩压趋势
+2026-12-01　至　2026
+doc_zhang 200 /api/elders/3/contacts
+doc_zhang 200 /api/notifications
+doc_zhang 200 /api/elders/3/records
+doc_zhang 200 /api/elders/3/reports/drafts
+doc_zhang 200 /api/elders/3/reports
+建议报告 2026年12月30日星期三
+建议报告
+王建国 · 老人
+刷新
+指标
+收缩压
+舒张压
+空腹血糖
+心率
+体重
+开始日期
+结束日期
+查询
+王建国 · 收缩压 · 6 次
+撰写建议报告
+草稿箱 ·
+before selection disabled true
+doc_zhang 200 /api/elders/3/reports
+report sent 200
+family_chen 200 /api/auth/login
+family_chen 200 /api/auth/me
+family_chen 200 /api/elders
+family_chen 200 /api/notifications
+family_chen 200 /api/notices
+family_chen 200 /api/elders/3/records
+family_chen 200 /api/notifications
+family_chen 200 /api/notifications
+family_chen 200 /api/elders/3/reports
+family_chen 200 /api/elders/3/records
+建议报告 2026年12月30日星期三
+建议报告
+刷新
+收到的报告
+2026-12-30 10:12　SYS_BP 共6条，均值126.83 mmHg，异常2次　
+2026-12-26 09:00　本
+family_chen 200 /api/notifications
+family_chen 200 /api/elders/3/contacts
+family_chen 200 /api/conversations/1/messages
+医患沟通 2026年12月30日星期三
+医患沟通
+私信
+联系人
+张伟
+医生
+刷新联系人
+实时接收中　
+陈晓　2026-12-30 10:11
+
+张医生，王建国今天的测量记录已经录好了，您能看到吗？
+
+
+chat 陈晓　2026-12-30 10:11
+
+张医生，王建国今天的测量记录已经录好了，您能看到吗？
+
+张伟　2026-12-30 10:11
+
+看到了，谢谢。您可以在趋势分析里查看这周的记录。
+family_chen 200 /api/conversations/1/messages
+message sent 200

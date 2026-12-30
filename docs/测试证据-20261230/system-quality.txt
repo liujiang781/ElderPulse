@@ -1,0 +1,6 @@
+[INFO] --- pmd:3.26.0:check (default) @ elderpulse ---
+[INFO] --- spotbugs:4.9.3.0:check (default) @ elderpulse ---
+[INFO] BugInstance size is 0
+[INFO] Error size is 0
+[INFO] No errors/warnings found
+[INFO] BUILD SUCCESS
