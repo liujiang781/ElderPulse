@@ -3,6 +3,8 @@ package cn.elderpulse.modules.health.mapper;
 import cn.elderpulse.modules.health.model.entity.HealthRecord;
 import cn.elderpulse.modules.health.domain.RecordContext;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
+import java.util.List;
 import cn.elderpulse.modules.health.model.response.HealthRecordResponse;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -14,6 +16,11 @@ import org.springframework.context.annotation.Profile;
 @Mapper
 @Profile("mysql")
 public interface HealthRecordMapper extends BaseMapper<HealthRecord> {
+    record Summary(String code, String unit, long samples, BigDecimal total, long abnormal, long unassessed) {}
+
+    List<Summary> summarize(@Param("elder") long elder, @Param("metric") String metric,
+                            @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
     RecordContext recordContext(@Param("elder") long elder, @Param("code") String code,
                                 @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
     IPage<HealthRecordResponse> history(Page<?> page, @Param("elder") long elder);

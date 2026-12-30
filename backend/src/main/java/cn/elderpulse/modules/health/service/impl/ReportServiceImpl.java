@@ -7,10 +7,10 @@ import cn.elderpulse.modules.health.model.request.ReportCreateRequest;
 import cn.elderpulse.modules.health.model.request.ReportDraftRequest;
 import cn.elderpulse.modules.health.model.response.ReportDraftResponse;
 import cn.elderpulse.modules.health.model.entity.HealthReport;
-import cn.elderpulse.modules.health.model.entity.MetricDict;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import cn.elderpulse.modules.health.mapper.HealthReportMapper;
-import cn.elderpulse.modules.health.mapper.MetricDictMapper;
-import cn.elderpulse.modules.health.service.HealthService;
+import cn.elderpulse.modules.health.mapper.HealthRecordMapper;
 import cn.elderpulse.modules.health.service.ReportService;
 import cn.elderpulse.modules.health.model.response.ReportSentResponse;
 import cn.elderpulse.modules.health.model.response.ReportResponse;
@@ -30,10 +30,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class ReportServiceImpl implements ReportService {
     private final HealthReportMapper reports;
-    private final MetricDictMapper metricsMapper;
+    private final HealthRecordMapper records;
     private final AccessGuard guard;
     private final AccessDirectory directory;
-    private final HealthService health;
     private final Inbox inbox;
 
     private long requireDoctor(long elder) {
@@ -129,20 +128,20 @@ public class ReportServiceImpl implements ReportService {
                 || !directory.isBoundFamily(recipient, elder))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-        // 未指定指标时按各指标分别计算，避免将不同单位的数值混在一起求平均。
-        var metrics = metric==null
-                ? metricsMapper.selectList(Wrappers.<MetricDict>lambdaQuery()
-                    .eq(MetricDict::getStatus, 1).orderByAsc(MetricDict::getMetricId))
-                    .stream().map(MetricDict::getMetricCode).toList()
-                : List.of(metric);
+        var from = MeasurementTime.parse(start);
+        var until = MeasurementTime.parse(end);
+        if (!from.isBefore(until)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "时间范围无效");
+        var metrics = records.summarize(elder, metric, from, until);
+        if (metric != null && metrics.isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "指标不存在或已停用");
         var summary=new StringJoiner("；");
-        for (String code:metrics) {
-            var stats=health.stats(elder, code, start, end);
-            if (stats.count() == 0) continue;
-            // 没有阈值的测量仍参与均值计算，报告中单独说明未评估数量。
-            long unassessed = stats.points().stream().filter(point -> point.abnormal() == null).count();
+        for (var stats : metrics) {
+            if (stats.samples() == 0) continue;
+            // 使用精确总和计算，避免数据库 AVG 与 Java 二次舍入。
+            var average = stats.total().divide(BigDecimal.valueOf(stats.samples()), 2, RoundingMode.HALF_UP);
+            long unassessed = stats.unassessed();
             String line = "%s 共%d条，均值%s %s，异常%d次".formatted(
-                    code, stats.count(), stats.average(), stats.unit(), stats.abnormalCount());
+                    metric == null ? stats.code() : metric, stats.samples(), average, stats.unit(), stats.abnormal());
             summary.add(unassessed == 0 ? line : line + "，未评估" + unassessed + "条");
         }
         if (summary.length()==0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "所选时段没有记录");

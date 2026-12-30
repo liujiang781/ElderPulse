@@ -288,6 +288,22 @@ class MysqlWorkflowTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void aggregateSummaryUsesOnlySelectedMetricAndExcludesEnd() throws Exception {
+        String doctor = login("doc_zhang");
+        String report = """
+                {"start":"2026-12-20","end":"2026-12-26","advice":"汇总","recipientId":"3","metric":"SYS_BP"}
+                """;
+        String path = "/api/elders/3/reports";
+        mvc.perform(post(path).header("Authorization",doctor).contentType(MediaType.APPLICATION_JSON)
+                .content(report)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.summary").value("SYS_BP 共6条，均值126.83 mmHg，异常2次"));
+        mvc.perform(post(path).header("Authorization",doctor).contentType(MediaType.APPLICATION_JSON)
+                .content(report.replace("SYS_BP", "INVALID"))).andExpect(status().isBadRequest());
+        mvc.perform(post(path).header("Authorization",doctor).contentType(MediaType.APPLICATION_JSON)
+                .content(report.replace("12-26", "12-25"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.summary").value(org.hamcrest.Matchers.startsWith("SYS_BP 共5条")));
+    }
+
     @Test void reportsAndMessages() throws Exception {
         String doctor=login("doc_zhang"),family=login("family_chen"),elder=login("elder_wang");
         String path="/api/elders/3/reports";
