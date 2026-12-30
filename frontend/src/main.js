@@ -14,9 +14,8 @@ const day=(d=new Date(),n=0)=>new Date(+new Date(d)+28800000+n*86400000).toISOSt
 const now=()=>new Date(Date.now()+28800000).toISOString().slice(0,16)
 const dateText=x=>String(x||'').replace('T',' ').slice(0,16)
 const dataKey='ep-local-2',themeKey='ep-role-colors-6'
-const defaults={ELDER:0,FAMILY:1,DOCTOR:2,ADMIN:3,LOGIN:4}
+const defaults={ELDER:0,FAMILY:1,DOCTOR:2,ADMIN:3,LOGIN:2}
 const workColors={
-LOGIN:['晨雾','#91d6c0','#f8edca','#669eac','#126556','#183e39',54,20],
 ADMIN:['脉冲','#1376ff','#65dcff','#050912','#438fff','#ecf4ff',56,4,34],
 DOCTOR:['薄荷蔷薇','#60b9ab','#a8edea','#fed6e3','#186658','#203c35',41,5,46,true,'#c8b6ed'],
 FAMILY:['柑橘','#fffdf7','#fff0bb','#764110','#f9d423','#382d1e',46,6,40,true,'#a1cedf','#f83600']}
@@ -51,10 +50,9 @@ function fresh(){
 let seq=0,timer,rec,limitTimer,poll,revision=0,loading=0
 const empty=()=>({items:[],users:[],profiles:{},alerts:[],reports:[],notices:[],msgs:[],notes:[],limits:{}})
 const app=createApp({
- data:()=>({finishes:cached("ep-finish-1",()=>({})),roles,metrics,paths,palettes,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes()},page:'home',panel:'',live:false,busy:false,uid:location.protocol==='file:'?'5':'',account:null,db:location.protocol==='file:'?cached(dataKey,fresh):empty(),eid:'',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,online:false,showPassword:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},labels:['天空','晨光','远山','强调色','文字'],hover:-1}),
+ data:()=>({roles,metrics,paths,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes(),LOGIN:themeFor("LOGIN")},page:'home',panel:'',live:false,busy:false,uid:location.protocol==='file:'?'5':'',account:null,db:location.protocol==='file:'?cached(dataKey,fresh):empty(),eid:'',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,online:false,showPassword:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},hover:-1}),
  computed:{
  finish(){return ({ELDER:'classic',DOCTOR:'mint',ADMIN:'midnight',FAMILY:'butter'})[this.appearance]||'frost'},
- themeLabels(){return ({ADMIN:['像素','波纹','底色','强调色','文字'],DOCTOR:['扫描线','薄荷绿','点缀粉','强调色','文字'],FAMILY:['底色','选中背景','次要色','主色黄','文字']})[this.appearance]||this.labels},
  grit(){return this.theme[8]??(this.finish==='classic'?29:38)},
  appearance(){return this.user?.role||'LOGIN'},
  theme(){return this.themes[this.appearance]},
@@ -85,7 +83,6 @@ const app=createApp({
  bindings(){return this.live?this.relations:this.db.users.filter(p=>p.elderId===this.eid&&['DOCTOR','FAMILY'].includes(p.role)&&this.eid).map(p=>({...p,type:p.role}))},
  css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--third':this.theme[9]?this.theme[10]:(this.doctor?"transparent":accent),'--orange':this.theme[11]||accent,'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
- watch:{finishes:{deep:true,handler(v){try{localStorage.setItem('ep-finish-1',JSON.stringify(v))}catch{}}},themes:{deep:true,handler(v){try{localStorage.setItem(themeKey,JSON.stringify(v))}catch{}}}},
  mounted(){if(location.protocol==='file:'){if(!this.user)this.uid='3';this.select()}document.addEventListener('pointermove',e=>{if(this.admin)return;const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
  methods:{
  dateText,day,now,
@@ -314,7 +311,6 @@ const app=createApp({
  }catch{this.say('无法录音，请检查浏览器和麦克风权限')}},
  attachment(m){this.run(async()=>{const n=seq,b=await api.attachment(m.attachmentId,this.peer,this.eid);if(n===seq)this.files[m.attachmentId]=URL.createObjectURL(b)})},
  resetDemo(){if(this.live||!confirm('清除本机演示记录和聊天并恢复初始数据？'))return;this.db=fresh();this.persist();this.uid='3';this.select()},
- pick(i){this.themes[this.appearance]=i==null?themeFor(this.appearance):this.admin?[palettes[i][0],palettes[i][1],palettes[i][2],this.theme[3],palettes[i][1],this.theme[5],...this.theme.slice(6)]:[...palettes[i],this.theme[6],this.theme[7],this.grit,...this.theme.slice(9)]},
  contact(){this.stop();this.clearFiles();this.draft='';this.db.msgs=this.live?[]:this.db.msgs;this.load().then(()=>this.scroll())},
  },
  template:layout

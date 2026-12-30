@@ -1536,7 +1536,7 @@ float hash(vec2 p) {
 
 
 float pool(vec2 p,vec2 center,float radius,float phase){
- vec2 delta=(p-center)*vec2(uAspect,1.)+0.048*vec2(sin(uTime*.73+phase),cos(uTime*.55+phase));
+ vec2 delta=(p-center)*vec2(uAspect,1.)+vec2(.135,.085)*vec2(sin(uTime*.83+phase),cos(uTime*.67+phase));
  return exp(-dot(delta,delta)/(radius*radius));
 }
 void main(){
@@ -1605,12 +1605,12 @@ const link = (gl, fragmentSource) => {
  for(const [key,color] of Object.entries({uBase:base,uGlow:glow,uAmber:amber,uOrange:orange,uThird:third||amber})){
   gl.uniform3fv(u[key],color.match(/[a-f0-9]{2}/gi).map(x=>parseInt(x,16)/255))
  }
- let frame,last=-100,x=.5,y=.5,tx=x,ty=y,strength=0,active=false
+ let frame,last=-100,lastMove=-Infinity,x=.5,y=.5,tx=x,ty=y,strength=0,active=false
  function move(e){
   if(e.pointerType==='touch')return
   tx=e.clientX/innerWidth;ty=1-e.clientY/innerHeight
   if(strength<.02){x=tx;y=ty}
-  active=true
+  lastMove=performance.now();active=true
  }
  function leave(){active=false}
  window.addEventListener('pointermove',move,{passive:true})
@@ -1619,6 +1619,7 @@ const link = (gl, fragmentSource) => {
  function render(t){
   frame=requestAnimationFrame(render)
   const dt=Math.min(100,t-last)
+  if(t-lastMove>900)active=false
   if(dt<(strength>.02||active?30:48))return
   last=t
   const k=1-Math.exp(-dt/100)
@@ -1627,11 +1628,13 @@ const link = (gl, fragmentSource) => {
   gl.uniform3f(u.uCursor,x,y,strength)
   const w=canvas.clientWidth,h=canvas.clientHeight
   if(!w||!h)return
-  if(canvas.width!==w||canvas.height!==h){
-   canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)
+  const scale=Math.min(1,Math.sqrt(1050000/(w*h)))
+  const rw=Math.round(w*scale),rh=Math.round(h*scale)
+  if(canvas.width!==rw||canvas.height!==rh){
+   canvas.width=rw;canvas.height=rh;gl.viewport(0,0,rw,rh)
   }
   gl.uniform1f(u.uAspect,w/h)
-  gl.uniform1f(u.uTime,t*.00018)
+  gl.uniform1f(u.uTime,t*.00032)
   gl.drawArrays(gl.TRIANGLES,0,3)
  }
  render(performance.now())

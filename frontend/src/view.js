@@ -26,7 +26,6 @@ export const layout=`
 <header><div class="brand"><ico n="logo"/>颐脉 <b>ElderPulse</b></div>
 <div class="row">
 
-<button class="tool" @click="panel=panel==='theme'?'':'theme'"><ico n="color"/> 调色</button>
 <template v-if="user">
 <button class="tool" @click="open('notes')" aria-label="站内通知"><ico n="bell"/>{{notices.length||''}}</button>
 <button class="identity" @click="open('switch')"><i>{{user.displayName[0]}}</i>{{user.displayName}}{{user.displayName===roles[user.role]?'':' · '+roles[user.role]}} ⌄</button>
@@ -119,20 +118,9 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <button type="button" :disabled="busy" @click="voice">{{recording?'停止并发送':'录制语音'}}</button><button v-if="recording" type="button" @click="stop">取消录音</button><button class="primary" :disabled="!draft.trim()||busy||recording">发送</button></form>
 </section>
 </article></main>
-<div v-if="panel" :class="panel==='theme'?'floating':'shade'" @click.self="close">
+<div v-if="panel" class="shade" @click.self="close">
 <div class="glass modal" role="dialog" aria-modal="true">
-<div class="between"><h2>{{({theme:'调色台',notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
-<template v-if="panel==='theme'"><p>{{roles[appearance]||"登录页"}}配色 · 仅对当前身份生效</p><div class="paletteModes" v-if="doctor||appearance==='FAMILY'">
-<button type="button" v-for="mode in [false,true]" :aria-pressed="!!theme[9]===mode" @click="theme[9]=mode">
-<i :style="{background:'linear-gradient(115deg,'+(doctor?theme[2]:theme[4])+', '+(doctor?theme[3]:theme[11])+(mode?', '+theme[10]:'')+')'}"></i>
-{{mode?(doctor?'加浅紫':'加雾蓝'):'双色'}}</button></div>
-<div class="row swatches" v-if="appearance!=='FAMILY'"><button v-for="(p,i) in palettes" @click="pick(i)"><i :style="{background:'linear-gradient('+p[1]+','+p[2]+' 55%,'+p[3]+')'}"></i>{{p[0]}}</button></div>
-<label class="entry" v-for="(l,i) in labels">{{themeLabels[i]}} <span>{{theme[i+1]}}　<input type="color" v-model="theme[i+1]"></span></label>
-<label class="entry" v-if="appearance==='FAMILY'">点缀橘红<span>{{theme[11]}}　<input type="color" v-model="theme[11]"></span></label>
-<label class="entry" v-if="theme[9]">第三色<span>{{theme[10]}}　<input type="color" v-model="theme[10]"></span></label>
-<template v-if="theme"><label>{{admin?'底板浓度':'玻璃白度'}} · {{theme[6]}}%<input type="range" min="12" max="96" v-model="theme[6]"></label>
-<label>模糊程度 · {{theme[7]}} px<input type="range" min="0" max="48" v-model="theme[7]"></label>
-<label>折射强度 · {{grit}}%<input type="range" min="0" max="85" :value="grit" @input="theme[8]=+$event.target.value"></label></template><button @click="pick()">恢复此身份默认</button> <small>本机自动保存</small></template>
+<div class="between"><h2>{{({notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>
 <template v-if="!live"><small>切换演示身份 · 仅使用虚构数据</small><button class="entry" v-for="p in db.users.filter(x=>x.enabled)" @click="demo(p.userId)">{{p.displayName}}<small>{{roles[p.role]}}</small></button></template>
 <button v-if="!live" @click="resetDemo">重置演示数据</button> <button @click="exit()">{{live?'退出':'进入正式登录'}}</button></template>

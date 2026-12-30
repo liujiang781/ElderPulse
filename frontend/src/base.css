@@ -51,11 +51,6 @@ th{font-weight:590}details{padding-block:20px}summary{font-weight:550}details p{
 .modal,.login{width:500px;max-height:89vh;overflow:auto;background:color-mix(in srgb,var(--light) 24%,#fffffff0);animation:up .26s ease-out}
 .stack,.login form{margin:22px 0;display:grid;gap:17px}
 .login{margin:8vh auto}.login h1{font-size:36px}
-.floating{position:fixed;top:87px;right:3%;z-index:5}
-.floating .modal{width:390px;max-height:calc(100vh - 105px);box-shadow:0 20px 70px #19263145}
-.swatches{gap:7px}.swatches button{padding:6px;flex-direction:column;font-size:14px;flex:1}
-.swatches i{display:block;height:38px;width:38px;border-radius:50%}
-.floating label{margin:10px 0;padding:3px 0}
 input[type=color]{width:42px;height:32px;padding:0;vertical-align:middle;cursor:pointer}
 input[type=range]{accent-color:var(--accent);padding:0}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);border-radius:8px;padding:12px 24px;z-index:10}
@@ -104,12 +99,8 @@ aside.glass{position:sticky}
 .compact .metricList .entry{padding:14px 12px}
 .compact td,.compact th{padding:10px 8px}
 .compact .entry:not(.selected):not(:hover){border-radius:0}
-.compact .swatches button{padding:6px}
 .compact .modal{width:450px}
-.compact .floating .modal{width:365px}
 .compact .modal .entry{padding:6px 0}
-.compact .floating input[type=color]{padding:1px}
-.compact .floating input[type=range]{padding:0}
 .compact .navTitle{white-space:nowrap}
 @media(max-width:1340px){.compact nav button{padding:9px 8px}.compact .navTitle{display:none}}
 
@@ -138,7 +129,6 @@ border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #f
 .compact nav button.on,.compact nav button.on:hover:not(:disabled){color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,#fffc);box-shadow:none}
 .compact nav button,.compact .tail button{font-weight:500}
 .compact .primary{box-shadow:none}
-.compact .floating .modal{max-height:calc(100vh - 96px)}
 
 
 /* Role workspaces */
@@ -154,8 +144,11 @@ border:1px solid #ffffffc4;box-shadow:inset 0 1px 0 white,inset -1px -1px 2px #f
 .compact .intro select{min-width:146px}
 
 /* Admin */
-[data-role=ADMIN]{background:var(--hill);color-scheme:dark;--plate:color-mix(in srgb,#0b1322 var(--glass),transparent);--line:#7495c933}
-[data-role=ADMIN] .bits{opacity:.68}
+[data-role=ADMIN]{background:var(--hill);color-scheme:dark;--plate:rgba(9,19,36,.91);--line:#7495c933}
+[data-role=ADMIN] .bits{opacity:.57}
+[data-role=ADMIN] :is(.navTitle,.date,small,.muted){color:#c3d8f3;opacity:1}
+[data-role=ADMIN] :is(th,td,label){color:#edf5ff}
+[data-role=ADMIN] .brand{text-shadow:0 1px 5px #050912}
 [data-role=ADMIN] .bits canvas{image-rendering:pixelated}
 .shell[data-role=ADMIN] .glass{backdrop-filter:none}
 [data-role=ADMIN] .brand b{color:#a1b9d9;font-weight:480}
@@ -321,7 +314,7 @@ SOFTWARE.
 .shell[data-role=ADMIN] .glass:not(.modal):not(.login){
  /* Keep animated pixels behind a tinted surface without per-frame SVG refraction. */
  backdrop-filter:none;
- background:linear-gradient(125deg,#224d891f,transparent 60%),var(--plate),#09142785;
+ background:linear-gradient(125deg,#38649c36,transparent 62%,#406ba713),var(--plate);
  border-color:#7dacdf55;box-shadow:inset 0 1px 0 #cedfff20,0 8px 22px #0002
 }
 
@@ -339,11 +332,16 @@ SOFTWARE.
 .shell[data-role=DOCTOR] .intro select{background:#ffffffbd}
 .shell[data-role=FAMILY] .plot circle{fill:color-mix(in srgb,var(--orange) 69%,var(--accent))}
 .shell[data-role=FAMILY] .plot polyline{stroke:color-mix(in srgb,var(--orange) 42%,var(--accent))}
-.paletteModes{display:flex;gap:8px;margin:12px 0}
-.shell .paletteModes button{flex:1;display:grid;gap:5px;justify-content:stretch;padding:6px;border:1px solid var(--line)}
-.shell .paletteModes [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
-.paletteModes i{height:29px;border-radius:4px}
 
+/* Keep the three pools moving when WebGL is unavailable. */
+@media(prefers-reduced-motion:no-preference){
+ .bits[data-effect=grainient].still{inset:-10%;width:120%;height:120%;animation:familyFloat 16s ease-in-out infinite alternate}
+}
+@keyframes familyFloat{
+ 0%{transform:translate(-4%,3%)}
+ 48%{transform:translate(2%,-4%)}
+ 100%{transform:translate(5%,2%)}
+}
 /* 登录页 */
 .shell[data-role=LOGIN]{
  background:radial-gradient(ellipse 66% 68% at 10% 99%,color-mix(in srgb,var(--sky) 62%,white),transparent),
