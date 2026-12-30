@@ -1,0 +1,6 @@
+node:internal/modules/cjs/loader:1580
+  throw err;
+  ^
+
+Error: Cannot find module 'C:\Users\Cs\Documents\ChatGPT\26秋课程\ElderPulse\frontend\node_modules\vite\bin\vite.js'
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1576:15)

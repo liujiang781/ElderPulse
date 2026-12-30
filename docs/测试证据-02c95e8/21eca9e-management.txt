@@ -1,0 +1,8 @@
+18571 GET /actuator/health 200 {"status":"UP"}
+18571 GET /actuator/env 404
+18572 GET /actuator/health 200 {"status":"UP"}
+18572 GET /actuator/env 404
+18561 GET /actuator/health 404
+18561 GET /actuator/env 404
+18562 GET /actuator/health 404
+18562 GET /actuator/env 404
