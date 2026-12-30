@@ -1,0 +1,25 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.666 s -- in cn.elderpulse.DefaultProfileTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.183 s -- in cn.elderpulse.DemoTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.528 s -- in cn.elderpulse.FoundationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in cn.elderpulse.modules.health.domain.HealthRulesTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in cn.elderpulse.modules.health.domain.RecordContextTest
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.03 s -- in cn.elderpulse.MysqlWorkflowTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.531 s -- in cn.elderpulse.RedisWorkflowTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in cn.elderpulse.security.AccessGuardTest
+[INFO] Tests run: 36, Failures: 0, Errors: 0, Skipped: 0
+[INFO] PMD version: 7.7.0
+[INFO] BugInstance size is 0
+[INFO] Error size is 0
+[INFO] BUILD SUCCESS
+contactsExposeOnlyCurrentPeersAndPublicFields 0.356s
+contactsRejectAnonymousAndLoggedOutSessions 0.097s
+contactsRejectAdminAndUnrelatedUsers 0.351s
+contactsFollowDoctorTransferWithoutRelogin 0.454s
+contactsFollowFamilyBindingWithoutRelogin 0.282s
+contactsExcludeDisabledPeersAndRejectDisabledCaller 0.269s
+ContactController.java INSTRUCTION covered=54 missed=0
+ContactController.java BRANCH covered=2 missed=0
+ContactController.java LINE covered=7 missed=0
+ContactController.java COMPLEXITY covered=4 missed=0
+ContactController.java METHOD covered=3 missed=0
+ContactController.java CLASS covered=2 missed=0
