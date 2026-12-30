@@ -106,11 +106,10 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <section class="glass pad" v-else-if="page==='relations'">
 <div class="between"><h2>{{elder?.displayName}} · 人员关系</h2><button :disabled="!elder" @click="open('bind')">绑定家属 / 分配医生</button></div><div class="entry" v-for="b in bindings">{{roles[b.type]}}　{{name(b.userId)}}<button @click="update('unbind',b)">解除关系</button></div><p v-if="!bindings.length">暂无关联</p></section>
 <section class="glass pad" v-else-if="page==='chat'">
-<div class="row"><h2>私信</h2>
-<form v-if="live" class="row" @submit.prevent="if(peer!==form.peer){peer=form.peer;contact()}else refreshInbox('READY')"><input required pattern="[0-9]+" v-model="form.peer" placeholder="对方账号 ID"><button>打开对话</button></form>
-<select v-else v-model="peer" @change="contact"><option v-for="p in contacts" :value="p.userId">{{p.displayName}} · {{roles[p.role]}}</option></select>
-<button v-if="live&&peer" @click="refreshInbox('READY')">刷新对话</button><small v-if="live">{{online?'实时接收中':'连接中 · 每 15 秒刷新'}}　{{peer?'当前对话 · '+name(peer):''}}</small></div>
-<div ref="log" class="log"><p v-if="!peer">请选择有联系权限的对象</p><p v-else-if="!messages.length">暂无消息</p>
+<div class="row chatBar"><h2>私信</h2>
+<contact-list label="联系人" :people="contacts" :roles="roles" :model-value="peer" :status="contactStatus" :disabled="busy||recording" @update:model-value="contact"/>
+<button v-if="live" :disabled="busy||recording" @click="load">刷新联系人</button><small v-if="live">{{online?'实时接收中':'连接中 · 每 15 秒刷新'}}　</small></div>
+<div ref="log" class="log"><p v-if="!peer">{{contacts.length?'点击上方姓名开始对话':''}}</p><p v-else-if="!messages.length">暂无消息</p>
 <div v-for="m in messages" :key="m.messageId||m.id" :class="{mine:m.senderId===uid}"><small>{{name(m.senderId)}}　{{dateText(m.createdAt)}}</small>
 <p v-if="m.type==='TEXT'">{{m.text}}</p><small v-else-if="!m.url&&!m.attachmentId">{{m.type==='VOICE'?'语音':'图片'}}附件不可用</small><button v-else-if="!m.url&&!files[m.attachmentId]" @click="attachment(m)">加载{{m.type==='VOICE'?'语音':'图片'}}</button>
 <img v-else-if="m.type==='IMAGE'" :src="m.url||files[m.attachmentId]" alt="聊天图片"><audio v-else controls :src="m.url||files[m.attachmentId]"></audio></div></div>
@@ -140,13 +139,12 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <template v-else><b>{{elder.displayName}} · {{metrics[metric][0]}}</b><small>{{start}} 至 {{end}}</small><div>{{points.length}} 次记录　均值 {{avg}} {{metrics[metric][1]}}　异常 {{abnormal}} 次　未评估 {{unassessed}} 次</div>
 <small>直接发送仅统计当前指标。保存为草稿后，将汇总该时段全部指标。</small></template>
 <label>医生建议<textarea v-model="form.advice" maxlength="2000" required></textarea></label>
-<label>收件人<select v-if="!live" v-model="form.recipientId" required><option v-for="r in recipients" :value="r.userId">{{r.displayName}}</option></select>
-<input v-else required pattern="[0-9]+" v-model="form.recipientId" :placeholder="'老人 ID '+eid+' 或已绑定家属 ID'"></label>
+<contact-list label="收件人" :people="contacts" :roles="roles" v-model="form.recipientId" :status="contactStatus" :disabled="busy" :required="true"/>
 <button type="button" :disabled="busy" @click="update('draft')">保存草稿（无需收件人）</button></template>
 <template v-if="panel==='notice'"><label>标题<input required v-model="form.title"></label><label>正文<textarea required v-model="form.content"></textarea></label></template>
 <template v-if="panel==='user'"><label>姓名<input v-model.trim="form.displayName" required></label><label>账号<input v-model.trim="form.username" required></label><label v-if="live">初始密码<input type="password" autocomplete="new-password" required v-model="form.password"></label>
 <label>身份<select v-model="form.role"><option v-for="k in ['ELDER','FAMILY','DOCTOR']" :value="k">{{roles[k]}}</option></select></label></template>
 <template v-if="panel==='bind'"><p>关联老人 · {{elder.displayName}}</p><select v-model="form.userId" required><option v-for="u in db.users.filter(x=>x.enabled&&['DOCTOR','FAMILY'].includes(x.role))" :value="u.userId">{{u.displayName}} · {{roles[u.role]}}</option></select><small v-if="!live">演示账号只保留一位关联老人，重新分配将替换旧关系。</small></template>
-<button class="primary" :disabled="busy">{{panel==='report'?'确认发送':panel==='notice'?'保存并发布':'确认保存'}}</button></form>
+<button class="primary" :disabled="busy||(panel==='report'&&!contacts.some(c=>c.userId===form.recipientId))">{{panel==='report'?'确认发送':panel==='notice'?'保存并发布':'确认保存'}}</button></form>
 <p class="warn" v-if="error">{{error}}</p></div></div>
 <div role="status" v-if="toast" class="toast">{{toast}}</div></div>`

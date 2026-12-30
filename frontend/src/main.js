@@ -50,7 +50,7 @@ function fresh(){
 let seq=0,timer,rec,limitTimer,poll,revision=0,loading=0
 const empty=()=>({items:[],users:[],profiles:{},alerts:[],reports:[],notices:[],msgs:[],notes:[],limits:{}})
 const app=createApp({
- data:()=>({roles,metrics,paths,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes(),LOGIN:themeFor("LOGIN")},page:'home',panel:'',live:false,busy:false,uid:location.protocol==='file:'?'5':'',account:null,db:location.protocol==='file:'?cached(dataKey,fresh):empty(),eid:'',directory:[],relations:[],metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,online:false,showPassword:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},hover:-1}),
+ data:()=>({roles,metrics,paths,scene:landscape(),themes:{...Object.fromEntries(Object.keys(defaults).map(r=>[r,themeFor(r)])),ELDER:cached("ep-role-colors-3",()=>({})).ELDER||themeFor("ELDER"),...savedThemes(),LOGIN:themeFor("LOGIN")},page:'home',panel:'',live:false,busy:false,uid:location.protocol==='file:'?'5':'',account:null,db:location.protocol==='file:'?cached(dataKey,fresh):empty(),eid:'',directory:[],relations:[],book:[],bookStatus:'',metric:'SYS_BP',start:'',end:'',peer:'',draft:'',toast:'',error:'',search:'',roleFilter:'',form:{},auth:{},recording:false,online:false,showPassword:false,liveStats:null,files:{},source:{ELDER:'本人自测',FAMILY:'家属代录',DOCTOR:'医生补录',DEVICE:'设备导入'},hover:-1}),
  computed:{
  finish(){return ({ELDER:'classic',DOCTOR:'mint',ADMIN:'midnight',FAMILY:'butter'})[this.appearance]||'frost'},
  grit(){return this.theme[8]??(this.finish==='classic'?29:38)},
@@ -62,8 +62,8 @@ const app=createApp({
  title(){return this.links.find(r=>r.path===this.page)?.title},
  elders(){return this.live?this.directory:this.db.users.filter(p=>p.enabled&&p.role==='ELDER'&&(this.admin||p.userId===this.user?.elderId)).map(p=>({...p,elderId:p.userId}))},
  elder(){return this.elders.find(e=>e.elderId===this.eid)},
- contacts(){return this.db.users.filter(p=>p.enabled&&this.eid&&p.elderId===this.eid&&p.userId!==this.uid&&(this.doctor?['ELDER','FAMILY'].includes(p.role):p.role==='DOCTOR'))},
- recipients(){return this.live?[this.elder&&{userId:this.eid,displayName:this.elder.displayName}].filter(Boolean):this.contacts},
+ contacts(){if(this.live)return this.book;return this.db.users.filter(p=>p.enabled&&this.eid&&p.elderId===this.eid&&p.userId!==this.uid&&(this.doctor?['ELDER','FAMILY'].includes(p.role):p.role==='DOCTOR'))},
+ contactStatus(){return this.bookStatus||(this.doctor?'暂无可联系的老人或家属':'暂未分配负责医生，请联系管理员')},
  list(){return !this.elder||this.admin?[]:this.db.items.filter(r=>r.elderId===this.eid).sort((a,b)=>b.measuredAt.localeCompare(a.measuredAt))},
  filtered(){return this.list.filter(r=>r.metric===this.metric&&(!this.start||r.measuredAt.slice(0,10)>=this.start)&&(!this.end||r.measuredAt.slice(0,10)<=this.end))},
  points(){return this.liveStats?.points||[...this.filtered].reverse()},
@@ -87,7 +87,7 @@ const app=createApp({
  methods:{
  dateText,day,now,
  say(s){this.toast=s;clearTimeout(timer);timer=setTimeout(()=>this.toast='',3600)},
- name(id){return this.db.users.find(p=>p.userId===id)?.displayName||this.elders.find(p=>p.elderId===id)?.displayName||'账号 '+id},
+ name(id){if(id===this.uid)return this.user.displayName;return this.contacts.find(p=>p.userId===id)?.displayName||this.db.users.find(p=>p.userId===id)?.displayName||this.elders.find(p=>p.elderId===id)?.displayName||'联系人暂不可用'},
  notify(to,title){this.db.notes.unshift({to,title,createdAt:now()})},
  persist(){if(!this.live)try{localStorage.setItem(dataKey,JSON.stringify(this.db))}catch{this.say('本机空间不足，新增数据仅在本页有效')}},
  async run(fn){if(this.busy)return;this.busy=true;this.error=''
@@ -95,7 +95,7 @@ const app=createApp({
  close(){this.panel='';this.form={};this.error=''},
  open(panel,form={}){this.form={...form};this.error='';this.panel=panel},
  stop(){if(rec?.state==='recording'){rec.onstop=null;rec.stop();rec.stream.getTracks().forEach(t=>t.stop())}clearTimeout(limitTimer);this.recording=false},
- clean(){seq++;this.stop();this.close();this.roleFilter=this.draft=this.search=this.start=this.end='';this.metric='SYS_BP';this.hover=-1;this.liveStats=null;this.peer='';this.clearFiles()},
+ clean(){seq++;this.book=[];this.bookStatus='';this.stop();this.close();this.roleFilter=this.draft=this.search=this.start=this.end='';this.metric='SYS_BP';this.hover=-1;this.liveStats=null;this.peer='';this.clearFiles()},
  exit(remote=true){clearInterval(poll);this.online=false;this.showPassword=false;this.toast='';if(remote&&this.live)api.request('/auth/logout','POST').catch(()=>{});api.clear();this.clean();this.account=null;this.uid='';this.eid='';this.db=empty();this.directory=[];this.relations=[];this.live=false;this.auth={}},
  demo(id){this.exit();this.db=cached(dataKey,fresh);this.uid=id;this.select()},
  select(){this.clean();this.eid=this.elders[0]?.elderId||'';this.go('home')},
@@ -132,14 +132,14 @@ const app=createApp({
  if(event!=='READY')this.say(({MESSAGE:'收到新消息',REPORT:'收到新的健康建议报告',ALERT:'有新的异常预警'})[event])
  }catch(err){
  if(!valid())return
- if(err.code===403&&this.page==='chat'){this.stop();this.clearFiles();this.db.msgs=[];this.peer=''}
+ if(err.code===403&&this.page==='chat'){this.draft='';this.book=[];this.bookStatus='联系权限已变化，请刷新联系人';this.stop();this.clearFiles();this.db.msgs=[];this.peer=''}
  this.say(err.message)
  }
  },
  clearFiles(){Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={}},
  go(n){this.clean();this.page=this.links.some(r=>r.path===n)?n:'home'
  if(location.hash!=='#'+this.page)location.hash=this.page
- if(this.page==='chat')this.peer=this.contacts[0]?.userId||''
+ if(this.page==='chat'&&!this.live&&this.contacts.length===1)this.peer=this.contacts[0].userId
  this.range();this.load().then(()=>this.scroll());window.scrollTo(0,0)},
  range(){this.end=this.live?day():this.list[0]?.measuredAt.slice(0,10)||day();this.start=day(this.end,-29)},
  async pages(url){let out=[],page=1
@@ -162,10 +162,33 @@ const app=createApp({
  if(n==='archive')tasks.push(api.archive(e).then(x=>next.profiles[e]=x||{}))
  if(n==='reports'&&this.doctor)read('drafts',p+'/reports/drafts',{elderId:e,author:this.uid})
  if(n==='reports')read('reports',p+'/reports',{elderId:e,author:this.uid})
- if(n==='chat'&&/^\d+$/.test(this.peer))read('msgs',api.historyPath(this.peer,e))
+ if(n==='chat'||(this.doctor&&['reports','stats','records'].includes(n))){
+ this.bookStatus='正在加载联系人…'
+ tasks.push((async()=>{
+ let people
+ try{people=await api.request(p+'/contacts')}
+ catch{
+ if(epoch===seq){
+ this.book=[];this.bookStatus='联系人加载失败，请刷新重试。若仍失败，请更新并重启后端。'
+ if(n==='chat'){this.peer='';this.draft='';this.clearFiles()}
+ }
+ return
+ }
+ if(epoch!==seq)return
+ this.book=people
+ this.bookStatus=''
+ if(n==='chat'){
+ if(!people.some(person=>person.userId===this.peer)){
+ if(this.peer){this.stop();this.clearFiles();this.draft='';this.peer=''}
+ else if(people.length===1)this.peer=people[0].userId
+ }
+ if(this.peer)next.msgs=await this.pages(api.historyPath(this.peer,e))
+ }
+ })())
+ }
  }
  await Promise.all(tasks);if(epoch===seq){this.db=next;this.error='';if(n==='home'&&this.list.length){this.end=this.list[0].measuredAt.slice(0,10);this.start=day(this.end,-29)}}
- }catch(e){if(epoch===seq){this.error=e.message;if(n==='chat'&&[400,403,404].includes(e.code)){this.peer='';this.clearFiles()}}}finally{if(loading===epoch)loading=0}
+ }catch(e){if(epoch===seq){this.error=e.message;if(n==='chat'&&[400,403,404].includes(e.code)){this.peer='';this.draft='';this.book=[];this.bookStatus='请刷新联系人';this.clearFiles()}}}finally{if(loading===epoch)loading=0}
  },
  add(){this.open('record',{metric:this.metric,time:now()})},
  async completeAction(s){this.close();this.persist();this.say(s);await this.load()},
@@ -261,6 +284,7 @@ const app=createApp({
  }
  if(kind==='unbind'){if(!confirm('解除后该用户将失去关联数据访问权，继续吗？'))return
  await act(p+'/relations/'+obj.relationId,'DELETE',null,()=>db.users.find(x=>x.userId===obj.userId).elderId=null)}
+ if(kind==='report'&&!this.contacts.some(c=>c.userId===f.recipientId))throw Error('请选择当前老人的收件人')
  if(kind==='draft'||(kind==='report'&&f.reportId))return this.writeDraft(kind==='report')
  if(kind==='report'){
  if(!this.points.length||!f.advice?.trim()||!f.recipientId)throw Error('请核对数据、建议和收件人')
@@ -278,7 +302,7 @@ const app=createApp({
  })},
  send(type='TEXT',file){this.run(async()=>{
  const peer=this.peer,body=this.draft.trim(),owner=this.uid
- if(!peer||(!this.live&&!this.contacts.some(c=>c.userId===peer)))throw Error('请先选择联系人')
+ if(!peer||!this.contacts.some(c=>c.userId===peer))throw Error('请先选择联系人')
  if(type==='TEXT'&&!body)return
  if(file&&(!file.size||!/^(image\/(png|jpeg)|audio\/(webm|ogg))/.test(file.type)||file.size>5242880))throw Error('仅支持 5 MB 以内的 PNG、JPEG、WebM 或 OGG')
  if(this.live){
@@ -311,7 +335,9 @@ const app=createApp({
  }catch{this.say('无法录音，请检查浏览器和麦克风权限')}},
  attachment(m){this.run(async()=>{const n=seq,b=await api.attachment(m.attachmentId,this.peer,this.eid);if(n===seq)this.files[m.attachmentId]=URL.createObjectURL(b)})},
  resetDemo(){if(this.live||!confirm('清除本机演示记录和聊天并恢复初始数据？'))return;this.db=fresh();this.persist();this.uid='3';this.select()},
- contact(){this.stop();this.clearFiles();this.draft='';this.db.msgs=this.live?[]:this.db.msgs;this.load().then(()=>this.scroll())},
+ contact(id){
+ if(!this.contacts.some(c=>c.userId===id)||this.peer===id)return
+ this.peer=id;this.stop();this.clearFiles();this.draft='';this.db.msgs=this.live?[]:this.db.msgs;this.load().then(()=>this.scroll())},
  },
  template:layout
 })

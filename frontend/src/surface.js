@@ -46,6 +46,51 @@ const dateField={
  <span class="between"><button type="button" @click="choose(today)">今天</button><button type="button" v-if="!time" @click="choose('')">清空</button></span>
  </span></span>`
 }
+// Adapted from DavidHDev/vue-bits AnimatedList: staggered entrance, spring and arrow navigation.
+// Native radios provide form validation and keyboard selection without external icon dependencies.
+/*
+MIT + Commons Clause License Condition v1.0
+
+Copyright (c) 2025 David Haz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, and distribute the Software **as part of an application, website, or product**, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+## Commons Clause Restriction
+
+You may use this Software, including for any commercial purpose, **so long as you do not sell, sublicense, or redistribute the components themselves-whether alone, in a bundle, template, or as a ported version.**
+
+## No Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+const contactList={
+ props:['modelValue','people','roles','label','disabled','required','status'],
+ emits:['update:modelValue'],
+ template:`<fieldset class="contactList" :disabled="disabled">
+ <legend>{{label}}</legend>
+ <div v-if="people.length" class="contactChoices">
+ <label v-for="(person,i) in people" :key="person.userId" :style="{animationDelay:Math.min(i,5)*50+'ms'}">
+ <input type="radio" :name="label" :value="person.userId" :checked="modelValue===person.userId" :required="required" @change="$emit('update:modelValue',person.userId)">
+ <span>{{person.displayName}}</span><small>{{roles[person.role]}}</small>
+ </label>
+ </div>
+ <small v-else role="status">{{status}}</small>
+ </fieldset>`
+}
 export function installSurface(app){
+ app.component('contact-list',contactList)
  app.component('date-field',dateField)
 }
