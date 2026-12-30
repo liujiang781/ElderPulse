@@ -91,6 +91,84 @@ class MysqlWorkflowTest {
         assertEquals(before, jdbc.queryForMap(counts));
     }
 
+    private static final String CONTACTS = "/api/elders/{elder}/contacts";
+
+    private void expectContacts(String auth, String... ids) throws Exception {
+        var expected = json.createArrayNode();
+        for (String id : ids) {
+            var contact = expected.addObject().put("userId", id);
+            switch (id) {
+                case "1" -> contact.put("role", "DOCTOR").put("displayName", "张伟");
+                case "2" -> contact.put("role", "DOCTOR").put("displayName", "李娜");
+                case "3" -> contact.put("role", "ELDER").put("displayName", "王建国");
+                case "5" -> contact.put("role", "FAMILY").put("displayName", "陈晓");
+                default -> throw new IllegalArgumentException(id);
+            }
+        }
+        var response = mvc.perform(get(CONTACTS, 3).header("Authorization", auth))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(0))
+                .andReturn().getResponse();
+        assertEquals(expected, json.readTree(response.getContentAsByteArray()).path("data"));
+    }
+
+    @Test void contactsExposeOnlyCurrentPeersAndPublicFields() throws Exception {
+        expectContacts(login("doc_zhang"), "3", "5");
+        expectContacts(login("elder_wang"), "1");
+        expectContacts(login("family_chen"), "1");
+    }
+
+    @Test void contactsRejectAnonymousAndLoggedOutSessions() throws Exception {
+        mvc.perform(get(CONTACTS, 3)).andExpect(status().isUnauthorized());
+        String token = login("elder_wang");
+        mvc.perform(post("/api/auth/logout").header("Authorization", token)).andExpect(status().isOk());
+        mvc.perform(get(CONTACTS, 3).header("Authorization", token)).andExpect(status().isUnauthorized());
+    }
+
+    @Test void contactsRejectAdminAndUnrelatedUsers() throws Exception {
+        for (String user : new String[]{"admin", "doc_li", "elder_zhao"}) {
+            mvc.perform(get(CONTACTS, 3).header("Authorization", login(user)))
+                    .andExpect(status().isForbidden()).andExpect(jsonPath("$.data").doesNotExist());
+        }
+        mvc.perform(get(CONTACTS, 4).header("Authorization", login("family_chen")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.data").doesNotExist());
+    }
+
+    @Test void contactsFollowFamilyBindingWithoutRelogin() throws Exception {
+        String admin = login("admin"), family = login("family_chen"), doctor = login("doc_zhang");
+        expectContacts(family, "1");
+        mvc.perform(delete("/api/elders/3/relations/F-1").header("Authorization", admin))
+                .andExpect(status().isOk());
+        mvc.perform(get(CONTACTS, 3).header("Authorization", family)).andExpect(status().isForbidden());
+        expectContacts(doctor, "3");
+        mvc.perform(post("/api/elders/3/relations").header("Authorization", admin)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"FAMILY\",\"userId\":\"5\"}"))
+                .andExpect(status().isOk());
+        expectContacts(family, "1");
+        expectContacts(doctor, "3", "5");
+    }
+
+    @Test void contactsFollowDoctorTransferWithoutRelogin() throws Exception {
+        String previous = login("doc_zhang"), next = login("doc_li");
+        String elder = login("elder_wang"), family = login("family_chen");
+        expectContacts(previous, "3", "5");
+        mvc.perform(post("/api/elders/3/relations").header("Authorization", login("admin"))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"DOCTOR\",\"userId\":\"2\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get(CONTACTS, 3).header("Authorization", previous)).andExpect(status().isForbidden());
+        expectContacts(next, "3", "5");
+        expectContacts(elder, "2");
+        expectContacts(family, "2");
+    }
+
+    @Test void contactsExcludeDisabledPeersAndRejectDisabledCaller() throws Exception {
+        String family = login("family_chen"), doctor = login("doc_zhang"), elder = login("elder_wang");
+        jdbc.update("update sys_user set status=0 where user_id=5");
+        expectContacts(doctor, "3");
+        mvc.perform(get(CONTACTS, 3).header("Authorization", family)).andExpect(status().isForbidden());
+        jdbc.update("update sys_user set status=0 where user_id=1");
+        expectContacts(elder);
+    }
+
     String login(String name) throws Exception {
         var response=mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("username",name,"password","ElderPulse@2026"))))
