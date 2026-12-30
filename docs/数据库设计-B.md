@@ -198,7 +198,7 @@
 
 ## 8. 与接口约定的关系
 
-接口用 `Authorization: Bearer` 携带令牌。A 分支现用 Sa-Token 内存会话。老人编号对应 `sys_user.user_id` 的 ELDER 账号，档案主键为独立的 `profile_id`，操作人由会话得到并映射到 `entered_by`。数据库指标 `SYS_BP`、`DIA_BP`、`GLU`、`HR`、`WEIGHT` 与 A 的预览枚举 `SYSTOLIC`、`DIASTOLIC`、`GLUCOSE`、`HEART_RATE`、`WEIGHT` 对应。正式 API 指标编码以联调确认的契约为准。
+接口用 `Authorization: Bearer` 携带令牌。单机模式由 Sa-Token 在进程内维护会话，Redis 模式在实例间共享会话。老人编号对应 `sys_user.user_id` 的 ELDER 账号，档案主键为独立的 `profile_id`，操作人由会话得到并映射到 `entered_by`。数据库指标 `SYS_BP`、`DIA_BP`、`GLU`、`HR`、`WEIGHT` 与 A 的预览枚举 `SYSTOLIC`、`DIASTOLIC`、`GLUCOSE`、`HEART_RATE`、`WEIGHT` 对应。正式 API 指标编码以联调确认的契约为准。
 
 A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别读取趋势和聚合。时间使用 `[start, end)`，趋势以时间和记录 ID 一起排序。聚合使用测量提交时的异常标记，均值保留两位小数，空集返回空趋势、0 条、均值 NULL、0 次异常。含 12 月 20 日至 25 日的查询将结束时间设为 26 日 00:00。
 

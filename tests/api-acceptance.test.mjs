@@ -116,6 +116,25 @@ if (business) {
     await request(archive, { token: accessToken, status: 403 })
   })
 
+  if (process.env.ELDERPULSE_TEST_WRITE === 'true') test('F03 管理员编辑和撤下公告后，老人列表同步更新', async () => {
+    const { accessToken: admin } = await login('admin')
+    const { accessToken: elder } = await login('elder_wang')
+    const title = '公告验收-' + Date.now()
+    const body = { title, content: '演示公告' }
+    const list = async () => (await request('/api/notices', { token: elder })).items
+    const { noticeId } = await request('/api/notices', { method: 'POST', token: admin, body })
+    const path = '/api/notices/' + noticeId
+    try {
+      assert.ok((await list()).some(item => item.title === title))
+      await request(path, { method: 'PUT', token: elder, body, status: 403 })
+      await request(path, { method: 'DELETE', token: elder, status: 403 })
+      await request(path, { method: 'PUT', token: admin, body: { ...body, title: title + '修订' } })
+      assert.ok((await list()).some(item => item.title === title + '修订'))
+    } finally {
+      await request(path, { method: 'DELETE', token: admin })
+    }
+    assert.ok((await list()).every(item => !item.title.startsWith(title)))
+  })
   test('F03 普通用户只能看到已发布公告', async () => {
     const { accessToken } = await login('elder_wang')
     const { items } = await request('/api/notices', { token: accessToken })
@@ -143,4 +162,3 @@ if (business) {
     await request(`/api/elders/4/stats?${query(20, 26)}`, { token: family.accessToken, status: 403 })
   })
 }
-
