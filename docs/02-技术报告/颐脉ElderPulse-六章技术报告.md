@@ -212,7 +212,7 @@
 | F02 | 医患分配、家庭绑定、数据权限 | ADMIN | 老人编号、医生编号、家属编号 | 建立或解除分配与绑定关系；后端按对象鉴权 | 关系列表、允许或拒绝访问 | 老人仅看本人，家属仅看已绑定老人，医生仅管理负责老人，解除关系后访问失效 |
 | F03 | 健康知识与公告 | ADMIN、全部角色 | 标题、正文、发布状态、浏览请求 | 管理员发布、编辑、撤下；普通用户读取已发布内容 | 公告列表、公告详情、发布结果 | 管理员可发布编辑撤下，普通用户可查看已发布内容 |
 | F04 | 健康档案 | DOCTOR、ELDER | 档案查询请求、病史与过敏史等修改内容 | 医生查看和维护负责老人的档案；非负责医生拦截 | 档案详情、更新后的档案 | 医生可查看维护负责老人档案，非负责医生不可查看或修改 |
-| F05 | 多源录入和维护 | ELDER、FAMILY、DOCTOR | 指标类型、指标值、单位、测量时间 | 老人自录、家属代录、医生补录及维护；统一单位；重复记录提示确认 | 录入结果、历史记录列表 | 三方数据统一单位，保留来源、录入人、测量时间，重复记录提示确认 |
+| F05 | 多源录入和维护 | ELDER、FAMILY、DOCTOR | 指标类型、指标值、单位、测量时间 | 老人自录、家属代录、医生补录。仅负责医生可填写原因作废误填项并重新录入 | 录入结果、历史记录列表 | 统一单位并保留来源、录入人和时间。重复提示确认，作废保留原值并排除统计 |
 | F06 | 阈值及预警 | DOCTOR | 指标名称、下限、上限、新提交的数据 | 医生设置上下限；提交时比较并标识异常 | 阈值配置、警示标识、预警记录 | 验证上下限相等、刚越界、无配置和非法输入等情形 |
 | F07 | 趋势和分析 | DOCTOR | 老人编号、指标、起止日期 | 按时段查询并计算趋势、均值和异常次数 | 趋势图表、统计数值、无数据提示 | 用固定数据手算核对，无数据时给出提示 |
 | F08 | 健康建议报告 | DOCTOR、ELDER、FAMILY | 所选时段、建议内容、发送时指定的收件人 | 医生可保存私有草稿或直接发送；发送时生成摘要并核对收件人 | 草稿、已发报告、站内通知 | 仅当前负责的原作者可维护草稿；已发报告仅向获授权的收件人和负责医生开放 |
@@ -339,7 +339,7 @@ F01 至 F09 统一按技术职责分工。A 负责全部后端业务、接口、
 | 预警记录 | 实体类 | 成员：预警ID、记录ID、异常类型、处理状态；职责：存储异常及处理情况 |
 | 消息 | 实体类 | 成员：消息ID、发送人、接收人、内容、类型、状态；职责：存储沟通消息 |
 | 健康建议报告 | 实体类 | 成员：报告ID、老人ID、医生ID、时段、摘要、建议、收件人、状态；职责：存储报告与送达状态 |
-| 站内通知 | 实体类 | 成员：通知ID、用户ID、标题、内容、已读；职责：存储站内推送 |
+| 站内通知 | 实体类 | 成员：通知ID、用户ID、标题、内容、已读；职责：仅列本人未读通知，支持单条或全部标为已读 |
 | 公告 | 实体类 | 成员：公告ID、标题、正文、发布人、状态、发布时间；职责：存储健康知识与通知 |
 
 ## 2．系统性能需求
@@ -384,7 +384,7 @@ F01 至 F09 统一按技术职责分工。A 负责全部后端业务、接口、
 | IF03 | 附件上传下载接口 | /api 前缀的受保护接口 | 上传为 multipart/form-data，下载为二进制，使用 Bearer 令牌 | 图片或语音文件、会话ID | 附件标识，受鉴权的下载内容 | 用户上传或读取时触发 |
 | IF04 | 时段统计查询接口 | RESTful HTTP，/api 前缀 | HTTPS 与 JSON，使用 Bearer 令牌 | 老人编号、指标、起止日期 | 趋势序列、均值、异常次数 | 获授权用户查询时触发 |
 
-业务读写与历史查询使用 HTTP。站内通知与业务数据一同保存，事务提交后通过 WebSocket 将更新事件推给在线收件人。客户端收到事件或重连后，通过授权 HTTP 接口刷新通知和详情。
+业务读写与历史查询使用 HTTP。站内通知与业务数据一同保存，事务提交后通过 WebSocket 将更新事件推给在线收件人。客户端收到事件或重连后，按权限补查本人未读通知与业务详情。
 
 ## 4．目标系统假设与约束条件
 
@@ -539,9 +539,9 @@ Java 类名用大驼峰，方法、字段和 JSON 键用小驼峰，表名及列
 |----|----|----|
 | `AccessGuard` 与 `AccessDirectory` | 账号、角色、归属及关系查询 | 每次按目标老人及当前关系授权 |
 | `RecordContext` 与 `HealthRules` | 窗口最小值、最大值及阈值，match 判重，evaluate 判定预警 | 规则使用同一单位；跨来源冲突保留历史 |
-| `HealthServiceImpl` | `record` 保存单项测量及预警，`stats` 查询趋势和摘要，`configure` 设置阈值 | 测量、预警及站内通知在同一事务写入 |
+| `HealthServiceImpl` | `record` 保存测量及预警，voidRecord 作废单项，`stats` 查询趋势和摘要，`configure` 设置阈值 | 测量、预警及站内通知在同一事务写入 |
 | `ReportServiceImpl` | `send` 校验收件人、生成区间摘要并发送，`list` 查询可见报告 | 草稿仅原作者可维护，发送时锁行并在同一事务写入已发报告及通知 |
-| `MessageServiceImpl` 与 `AttachmentStore` | `send`、`history`、`notifications`，路径指定对方账号，elderId 指定老人 | 业务按医患和家庭绑定校验，附件通过受控引用读取 |
+| `MessageServiceImpl` 与 `AttachmentStore` | `send`、`history`、`notifications`，markRead 仅标记本人的未读通知 | 业务按医患和家庭绑定校验，附件通过受控引用读取 |
 
 ## 联系人选择与对象权限
 
@@ -589,7 +589,9 @@ A 负责聊天与报告草稿接口，C 负责对应桌面端交互，B 按下�
 
 ## 统计查询与数据约束
 
-报告发送调用 HealthRecordMapper.summarize，MySQL 按指标返回总和、样本数、异常数和未评估数。ReportServiceImpl 对非空分组计算均值并按 HALF_UP 保留两位小数。趋势仍使用 HealthServiceImpl.stats 查询明细。统计以 `health_record` 中的老人、指标和测量时间为筛选条件，按 `(measured_at, record_id)` 得到稳定趋势。聚合直接对历史异常标记计数。相关索引、表约束和初始化顺序见 [数据库设计](https://github.com/liujiang781/ElderPulse/blob/aafe767/docs/数据库设计-B.md)，统计查询见 [statistics.sql](https://github.com/liujiang781/ElderPulse/blob/aafe767/sql/statistics.sql)。
+聊天路径指定对方账号，elderId 指定老人。通知仅返回本人未读项。负责医生调用 PATCH /api/elders/{elderId}/records/{id}/void，提交非空原因 reason（最多 200 字符）。用户调用 PATCH /api/notifications/read，提交 1 至 500 个通知编号 ids。服务端按账号限定更新范围，重复标记不产生额外变更。
+
+报告发送调用 HealthRecordMapper.summarize，MySQL 按指标返回总和、样本数、异常数和未评估数。ReportServiceImpl 对非空分组计算均值并按 HALF_UP 保留两位小数。趋势仍使用 HealthServiceImpl.stats 查询明细。统计以 `health_record` 中的老人、指标和测量时间为筛选条件，仅统计 `voided_at` 为空的读数。聚合直接对历史异常标记计数。相关索引、表约束和初始化顺序见 [数据库设计](https://github.com/liujiang781/ElderPulse/blob/aafe767/docs/数据库设计-B.md)，统计查询见 [statistics.sql](https://github.com/liujiang781/ElderPulse/blob/17b25c5/sql/statistics.sql)。
 
 ## 数据结构设计
 
@@ -627,7 +629,7 @@ A 负责聊天与报告草稿接口，C 负责对应桌面端交互，B 按下�
 
 **指标字典**（`metric_dict`） 属性：指标ID，指标编码，指标名称，单位，合法输入下限，合法输入上限，状态。 主键：指标ID。候选键：指标编码。
 
-**健康数据记录**（`health_record`） 属性：记录ID，老人用户ID，指标ID，指标值，测量时间，测量批次，来源，录入人，是否异常，创建时间。 主键：记录ID。 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；录入人 → 用户.用户ID。
+**健康数据记录**（`health_record`） 属性：记录ID，老人用户ID，指标ID，指标值，测量时间，测量批次，来源，录入人，是否异常，创建时间，作废时间，作废医生，作废原因。 主键：记录ID。 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；录入人 → 用户.用户ID。
 
 **阈值配置**（`threshold_config`） 属性：配置ID，老人用户ID，指标ID，下限，上限，设置人，创建时间，更新时间。 主键：配置ID。候选键：（老人用户ID，指标ID）。 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；设置人 → 用户.用户ID。 约束：下限 ≤ 上限。下限与上限允许相等。
 
@@ -640,6 +642,8 @@ A 负责聊天与报告草稿接口，C 负责对应桌面端交互，B 按下�
 **公告**（`announcement`） 属性：公告ID，标题，正文，发布人，状态，创建时间，更新时间。 主键：公告ID。 外键：发布人 → 用户.用户ID。
 
 **站内通知**（`notification`） 属性：通知ID，接收用户ID，标题，内容，业务类型，业务对象ID，是否已读，创建时间。 主键：通知ID。 外键：接收用户ID → 用户.用户ID。
+
+仅当前负责医生可作废误填的单项测量。系统保留原值、作废时间、医生和原因。作废记录退出明细、趋势、重复判定和新报告统计，关联预警及其通知不再显示。医生可按原测量时间补录，已发报告保持原样。
 
 核心实体按职责拆表。`health_record.is_abnormal` 保存提交时的评估结果，`alert_record` 保存处置状态及触发快照。测量与预警写入应在同一事务中执行，避免评估标记与预警记录不一致。
 
@@ -856,6 +860,9 @@ A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别
 | entered_by | 录入人用户ID | BIGINT UNSIGNED NOT NULL |
 | is_abnormal | 1异常，0正常，NULL未评估 | TINYINT DEFAULT NULL |
 | created_at | 创建时间 | DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP |
+| voided_at | 作废时间，空值表示有效 | DATETIME DEFAULT NULL |
+| voided_by | 作废医生的用户编号 | BIGINT UNSIGNED DEFAULT NULL |
+| void_reason | 作废原因 | VARCHAR(200) DEFAULT NULL |
 
 - PRIMARY KEY (record_id)
 - UNIQUE KEY uk_batch_metric (batch_id, metric_id)
@@ -1059,11 +1066,11 @@ A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别
 
 ## 版本管理与质量验证
 
-团队通过 feature/system、qiren、feature/frontend-c 协作。主分支 422e667 的 Maven 质量构建通过，JaCoCo 0.8.13 记录行与分支覆盖率，前端通过 Node.js 自动化测试。
+团队通过 feature/system、qiren、feature/frontend-c 协作。主分支 17b25c5 的 Maven 质量构建通过，JaCoCo 0.8.13 记录行与分支覆盖率，前端通过 Node.js 自动化测试。
 
 # 第五章 系统测试报告
 
-2026 年 12 月 31 日，梁雯惠在主分支 422e667 上独立复测。后端 37/37、前端 9/9、业务 HTTP 6/6、演示 HTTP 11/11、数据库检查 10/10。第 18、19 节汇总正式配置与交付版本的结果。
+2026 年 12 月 31 日，梁雯惠在主分支 17b25c5 上独立复测。后端 39/39、前端 9/9、业务 HTTP 6/6、演示 HTTP 11/11、数据库检查 10/10。第 18、19 节汇总正式配置与交付版本的结果。
 
 ## 1. 策略与复现
 
@@ -1160,7 +1167,7 @@ A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别
 
 ### B 的复测步骤
 
-1.  在独立的空库中执行 [建表脚本](https://github.com/liujiang781/ElderPulse/blob/aafe767/sql/schema.sql) 和 [样例脚本](https://github.com/liujiang781/ElderPulse/blob/aafe767/sql/seed.sql)。按[接入说明](https://github.com/liujiang781/ElderPulse/blob/aafe767/docs/后端接入说明.md)设置数据库变量和 ELDERPULSE_TEST_MYSQL=true，执行 `mvn -f backend/pom.xml package`，核对 `backend/target/surefire-reports` 的实际执行数和结果。
+1.  在独立的空库中执行 [建表脚本](https://github.com/liujiang781/ElderPulse/blob/17b25c5/sql/schema.sql) 和 [样例脚本](https://github.com/liujiang781/ElderPulse/blob/17b25c5/sql/seed.sql)。按[接入说明](https://github.com/liujiang781/ElderPulse/blob/aafe767/docs/后端接入说明.md)设置数据库变量和 ELDERPULSE_TEST_MYSQL=true，执行 `mvn -f backend/pom.xml package`，核对 `backend/target/surefire-reports` 的实际执行数和结果。
 2.  以 `dev,demo` 启动打包服务。设置 ELDERPULSE_TEST_URL 为实际服务地址，ELDERPULSE_TEST_MODE 为 demo，运行 `node --test tests/api-acceptance.test.mjs`。停止服务后以 `dev,mysql` 启动，模式改为 business，使用本地环境变量 ELDERPULSE_TEST_PASSWORD 提供样例密码，再执行一次。
 3.  用家属 5 的令牌连接 /ws/notifications。医生 1 为老人 3 新建一份建议非空的草稿，日期用 \[2026-12-20, 2026-12-26)。同时对同一草稿发起两次发送，收件人均为 5。按 notification 表中的 biz_type=REPORT、biz_id=该报告编号及 user_id=5 核对通知数。请求示例见[接口约定](https://github.com/liujiang781/ElderPulse/blob/aafe767/docs/接口约定.md)。
 4.  记录复测版本、数据库版本、日期、实测结果及异常。两次并发发送只验证防重复逻辑。后续并发、覆盖率及桌面证据见第 9 至 12 节。
@@ -1367,8 +1374,9 @@ B 在 Windows 上用 JDK 21、MySQL 8.0.46、Redis 5.0.14.1 和 Node 24 建立�
 | B，21eca9e，含联系人代码       | 30/30 | 642/749（85.7%） | 202/298（67.8%） |
 | B，02c95e8，新增六项联系人回归 | 36/36 | 650/749（86.8%） | 205/298（68.8%） |
 | B，422e667，写入优化与会话修订 | 37/37 | 654/753（86.9%） | 208/300（69.3%） |
+| B，17b25c5，测量作废与通知已读 | 39/39 | 669/768（87.1%） | 211/304（69.4%） |
 
-独立环境启用 MySQL 与 Redis 两个测试开关，执行 Maven 质量构建。21 项 MySQL、2 项 Redis 和 14 项其他测试全部通过，无跳过。PMD 与 SpotBugs 高优先级检查通过。覆盖率取自本次构建的 JaCoCo XML，图 5-8 保留上一版本的对照结果。
+独立环境启用 MySQL 与 Redis 两个测试开关，执行 Maven 质量构建。23 项 MySQL、2 项 Redis 和 14 项其他测试全部通过，无跳过。PMD 与 SpotBugs 高优先级检查通过。覆盖率取自本次构建的 JaCoCo XML，图 5-8 保留 02c95e8 的历史结果。
 
 ![图5-8 合并版 JaCoCo 总览（02c95e8）](figures/颐脉ElderPulse-六章技术报告/fig-5-8.png)
 
@@ -1425,9 +1433,15 @@ PR \#17 将测量写入按老人编号分配到 1,024 个公平信号量，每�
 
 ## 19. 成果包复验与结果
 
+通过 5173 端口代理请求新版 JAR。家属作废返回 403，空白或 201 字符的原因返回 400。负责医生提交 200 字符的原因成功，重复作废返回 409。
+
+作废老人 3 的记录 4 后，12 月 20 日至 25 日的收缩压剩 5 条，均值 124 mmHg，异常 1 条。对应预警通知消失，按原时间补录 121 mmHg 返回 NEW。
+
+家属两次提交通知 1、2，只有本人的通知 2 移出未读列表。医生的通知 1 仍未读。空数组、编号 0 和 501 项返回 400，500 项请求成功。
+
 在独立 MySQL 8.0.46 实例中导入样例，使用成果包内的 JAR 和 Vue 构建产物，通过 5173 端口访问业务服务。数据库检查 10/10，业务 HTTP 6/6。新增公告用例验证管理员编辑、撤下、老人列表更新及越权拒绝。
 
-同一标签页刷新后可恢复有效会话，退出或过期后不会恢复。登录凭据错误与会话过期使用不同提示。家属绑定和医生分配分别确认，站内通知展示业务摘要，聊天图片支持预览。前端新增的两项自动化测试覆盖登录提示和会话恢复。
+同一标签页刷新后可恢复有效会话，退出或过期后不会恢复。登录凭据错误与会话过期使用不同提示。家属绑定和医生分配分别确认，通知可逐条或全部标为已读，聊天图片支持预览。前端新增的两项自动化测试覆盖登录提示和会话恢复。
 
 P01 查询、P02 保存、P03 并发访问、P04 统计精度和 P05 访问控制均有对应测试记录。同一老人集中写入与百人分别写入按不同场景统计。合并版本保留对象授权、重复确认和事务回滚校验。
 

@@ -60,7 +60,7 @@
 主键：指标ID。候选键：指标编码。
 
 **健康数据记录**（`health_record`）
-属性：记录ID，老人用户ID，指标ID，指标值，测量时间，测量批次，来源，录入人，是否异常，创建时间。
+属性：记录ID，老人用户ID，指标ID，指标值，测量时间，测量批次，来源，录入人，是否异常，创建时间，作废时间，作废医生，作废原因。
 主键：记录ID。
 外键：老人用户ID → 用户.用户ID；指标ID → 指标字典.指标ID；录入人 → 用户.用户ID。
 
@@ -95,6 +95,8 @@
 属性：通知ID，接收用户ID，标题，内容，业务类型，业务对象ID，是否已读，创建时间。
 主键：通知ID。
 外键：接收用户ID → 用户.用户ID。
+
+仅当前负责医生可作废误填的单项测量。系统保留原值、作废时间、医生和原因。作废记录退出明细、趋势、重复判定和新报告统计，关联预警及其通知不再显示。医生可按原测量时间补录，已发报告保持原样。
 
 核心实体按职责拆表。`health_record.is_abnormal` 保存提交时的评估结果，`alert_record` 保存处置状态及触发快照。测量与预警写入应在同一事务中执行，避免评估标记与预警记录不一致。
 
@@ -209,3 +211,32 @@ A 完成对象鉴权后，用 `statistics.sql` 中的两条预编译查询分别
 ## 10. Workbench 核对记录
 
 在 MySQL Workbench 8.0 通过本机回环连接 MySQL 8.0.46 的只读样例副本。用 `information_schema` 核对 12 张表、24 条外键。结果网格显示 13 条测量、4 条预警、3 条未评估测量、2 条共用批次号的测量、5 条有关联老人的消息，以及 1 份无收件人的草稿。老人 3 的收缩压在 2026-12-20 至 2026-12-26 的半开区间内有 6 条，均值 126.83 mmHg，异常 2 次。
+
+## 测量作废字段与升级
+
+| 字段 | 含义 | 类型 |
+|---|---|---|
+| voided_at | 作废时间，空值表示有效 | DATETIME DEFAULT NULL |
+| voided_by | 作废医生的用户编号 | BIGINT UNSIGNED DEFAULT NULL |
+| void_reason | 作废原因 | VARCHAR(200) DEFAULT NULL |
+
+### 已有数据库升级
+
+新库直接使用本版 schema.sql 和 seed.sql。已有库先备份，在 MySQL 中执行以下检查。
+
+~~~sql
+USE elder_pulse;
+SHOW COLUMNS FROM health_record LIKE 'void%';
+~~~
+
+仅在三列都不存在时执行下列语句一次。三列齐全则跳过，部分存在时先逐列核对结构。已有库不要重跑建表或样例脚本。
+
+~~~sql
+USE elder_pulse;
+ALTER TABLE health_record
+  ADD COLUMN voided_at DATETIME DEFAULT NULL COMMENT '作废时间',
+  ADD COLUMN voided_by BIGINT UNSIGNED DEFAULT NULL COMMENT '作废医生',
+  ADD COLUMN void_reason VARCHAR(200) DEFAULT NULL COMMENT '作废原因';
+~~~
+
+再次检查三列并核对原有记录数，然后重启新版后端，刷新浏览器。旧版后端仍会将作废记录计入统计。

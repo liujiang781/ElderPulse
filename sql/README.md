@@ -4,12 +4,26 @@
 
 ## 旧库升级与测量作废
 
-新库的 schema.sql 已包含作废字段。已有库先备份，在 MySQL 客户端执行以下检查。若三个字段均不存在，在仓库根目录启动的客户端中执行一次 `SOURCE sql/migrate-record-void.sql;`，然后重启新版后端。不要在已有库重跑建表或样例脚本。
+### 已有数据库升级
 
-```sql
+新库直接使用本版 schema.sql 和 seed.sql。已有库先备份，在 MySQL 中执行以下检查。
+
+~~~sql
 USE elder_pulse;
 SHOW COLUMNS FROM health_record LIKE 'void%';
-```
+~~~
+
+仅在三列都不存在时执行下列语句一次。三列齐全则跳过，部分存在时先逐列核对结构。已有库不要重跑建表或样例脚本。
+
+~~~sql
+USE elder_pulse;
+ALTER TABLE health_record
+  ADD COLUMN voided_at DATETIME DEFAULT NULL COMMENT '作废时间',
+  ADD COLUMN voided_by BIGINT UNSIGNED DEFAULT NULL COMMENT '作废医生',
+  ADD COLUMN void_reason VARCHAR(200) DEFAULT NULL COMMENT '作废原因';
+~~~
+
+再次检查三列并核对原有记录数，然后重启新版后端，刷新浏览器。旧版后端仍会将作废记录计入统计。
 
 负责医生在「测量记录」中选择作废并填写原因，再按原测量时间补录正确值。原始读数、作废医生、时间和原因留在库中，作废记录不参与后续查询、重复判定、预警和报告统计。已发送报告保持原样。旧版后端未过滤作废记录，升级后请使用新版后端。
 
