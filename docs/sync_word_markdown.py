@@ -12,7 +12,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
-DOCS = Path(__file__).resolve().parent
+DOCS = Path(__file__).resolve().parent / "02-技术报告"
 FIGURES = DOCS / "figures"
 WORD = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
 FIGURE_NUMBER = re.compile(r"^图\s*(\d+-\d+)")
