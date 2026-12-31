@@ -8,6 +8,11 @@ import cn.elderpulse.modules.chat.model.response.NotificationResponse;
 import cn.elderpulse.modules.chat.service.MessageService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.Map;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
@@ -31,6 +36,14 @@ public class MessageController {
     ApiResult<PageResult<MessageResponse>> history(@PathVariable long peer,
             @RequestParam long elderId, @Valid PageQuery page) {
         return ApiResult.ok(service.history(peer, elderId, page));
+    }
+
+    public record ReadRequest(@NotNull @Size(min = 1, max = 500) List<@NotNull @Positive Long> ids) {}
+
+    @PatchMapping("/notifications/read")
+    ApiResult<Map<String, String>> markRead(@Valid @RequestBody ReadRequest input) {
+        service.markRead(input.ids());
+        return ApiResult.ok(Map.of("status", "READ"));
     }
 
     @GetMapping("/notifications")

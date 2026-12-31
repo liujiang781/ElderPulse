@@ -71,6 +71,47 @@ class MysqlWorkflowTest {
                 .content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("ELDER"));
     }
 
+    @Test void onlyResponsibleDoctorCanVoidAndReenter() throws Exception {
+        String doctor = login("doc_zhang"), path = "/api/elders/3/records/4/void";
+        String reason = "{\"reason\":\"测量值误填\"}";
+        for (String other : new String[]{"doc_li", "admin", "family_chen", "elder_wang"}) {
+            mvc.perform(patch(path).header("Authorization", login(other))
+                    .contentType(MediaType.APPLICATION_JSON).content(reason)).andExpect(status().isForbidden());
+        }
+        mvc.perform(patch(path).header("Authorization", doctor).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\" \"}")).andExpect(status().isBadRequest());
+        mvc.perform(patch(path).header("Authorization", doctor).contentType(MediaType.APPLICATION_JSON)
+                .content(reason)).andExpect(status().isOk());
+        mvc.perform(patch(path).header("Authorization", doctor).contentType(MediaType.APPLICATION_JSON)
+                .content(reason)).andExpect(status().isConflict());
+        assertEquals(1, jdbc.queryForObject("select count(*) from health_record where record_id=4 "
+                + "and voided_at is not null and voided_by=1 and void_reason='测量值误填'", Integer.class));
+        mvc.perform(get("/api/elders/3/stats?metric=SYS_BP&start=2026-12-20&end=2026-12-26")
+                .header("Authorization", doctor)).andExpect(jsonPath("$.data.count").value(5))
+                .andExpect(jsonPath("$.data.average").value(124)).andExpect(jsonPath("$.data.abnormalCount").value(1));
+        mvc.perform(get("/api/elders/3/alerts").header("Authorization", doctor))
+                .andExpect(jsonPath("$.data.items[?(@.recordId=='4')]").isEmpty());
+        mvc.perform(get("/api/notifications").header("Authorization", doctor))
+                .andExpect(jsonPath("$.data.items[?(@.notificationId=='1')]").isEmpty());
+        mvc.perform(post("/api/elders/3/records").header("Authorization", doctor)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                {"metric":"SYS_BP","unit":"mmHg","value":121,"measuredAt":"2026-12-23T08:00:00+08:00"}
+                """)).andExpect(status().isOk()).andExpect(jsonPath("$.data.match").value("NEW"));
+    }
+
+    @Test void readNotificationsOnlyAffectsCurrentAccount() throws Exception {
+        String family = login("family_chen");
+        for (int i=0; i<2; i++) {
+            mvc.perform(patch("/api/notifications/read").header("Authorization", family)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"ids\":[\"1\",\"2\"]}"))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/notifications").header("Authorization", family))
+                .andExpect(jsonPath("$.data.items[?(@.notificationId=='2')]").isEmpty());
+        assertEquals(0, jdbc.queryForObject("select is_read from notification where notification_id=1", Integer.class));
+        assertEquals(1, jdbc.queryForObject("select is_read from notification where notification_id=2", Integer.class));
+    }
+
     @Test void inclusiveWindowAndConfirmedConflict() throws Exception {
         var doctor = login("doc_zhang");
         var family = login("family_chen");

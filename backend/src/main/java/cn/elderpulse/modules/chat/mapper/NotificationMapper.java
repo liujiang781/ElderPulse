@@ -12,5 +12,6 @@ import org.springframework.context.annotation.Profile;
 @Mapper
 @Profile("mysql")
 public interface NotificationMapper extends BaseMapper<Notification> {
+    int markRead(@Param("user") long user, @Param("ids") java.util.List<Long> ids);
     IPage<NotificationResponse> inbox(Page<?> page, @Param("user") long user);
 }

@@ -38,7 +38,13 @@
         left join sys_user author on author.user_id=r.doctor_user_id
         left join sys_user e on e.user_id=coalesce(m.elder_user_id,a.elder_user_id,r.elder_user_id) and e.status=1
         left join announcement ann on n.biz_type='ANNOUNCEMENT' and ann.announcement_id=n.biz_id and ann.status='PUBLISHED'
-        where n.user_id=#{user}
+        where n.user_id=#{user} and n.is_read=0
+          and not exists (select 1 from health_record h where h.record_id=a.record_id and h.voided_at is not null)
         order by n.notification_id desc
     </select>
+    <update id="markRead">
+        update notification set is_read=1 where user_id=#{user} and is_read=0
+        and notification_id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+    </update>
 </mapper>

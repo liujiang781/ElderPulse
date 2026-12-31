@@ -199,6 +199,28 @@ const app=createApp({
  await Promise.all(tasks);if(epoch===seq){this.db=next;this.error='';if(n==='home'&&this.list.length){this.end=this.list[0].measuredAt.slice(0,10);this.start=day(this.end,-29)}}
  }catch(e){if(epoch===seq){this.error=e.message;if(n==='chat'&&[400,403,404].includes(e.code)){this.peer='';this.draft='';this.book=[];this.bookStatus='请刷新联系人';this.clearFiles()}}}finally{if(loading===epoch)loading=0}
  },
+ voidMeasurement(){this.run(async()=>{
+ const {recordId,reason}=this.form,epoch=seq
+ if(!this.doctor||!this.live||!recordId||!reason?.trim())throw Error('请填写作废原因')
+ await api.request('/elders/'+this.eid+'/records/'+recordId+'/void','PATCH',{reason:reason.trim()})
+ if(epoch===seq)await this.completeAction('记录已作废，统计已更新，可重新录入正确数值')
+ })},
+ readNotes(rows){this.run(async()=>{
+ const owner=this.uid
+ if(this.live){
+ const ids=rows.map(n=>n.notificationId)
+ for(let i=0;i<ids.length;i+=500){
+ if(owner!==this.uid)return
+ await api.request('/notifications/read','PATCH',{ids:ids.slice(i,i+500)})
+ }
+ if(owner!==this.uid)return
+ revision++
+ const read=new Set(ids)
+ this.db.notes=this.db.notes.filter(n=>!read.has(n.notificationId))
+ }else{
+ this.db.notes=this.db.notes.filter(n=>!rows.includes(n));this.persist()
+ }
+ })},
  add(){this.open('record',{metric:this.metric,time:now()})},
  async completeAction(s){this.close();this.persist();this.say(s);await this.load()},
  save(){this.run(async()=>{

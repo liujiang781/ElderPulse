@@ -72,6 +72,11 @@ public class MessageServiceImpl implements MessageService {
     }
 
     @Override
+    public void markRead(java.util.List<Long> ids) {
+        notifications.markRead(StpUtil.getLoginIdAsLong(), ids);
+    }
+
+    @Override
     public PageResult<NotificationResponse> notifications(PageQuery page) {
         // 摘要由查询按当前关系生成，WebSocket 仍只发送事件类型。
         return PageResult.from(notifications.inbox(page.toPage(), StpUtil.getLoginIdAsLong()));

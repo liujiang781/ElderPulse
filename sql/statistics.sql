@@ -8,7 +8,7 @@ SET @elder_id = 3, @metric_code = 'SYS_BP',
 -- A 接入时用预编译参数替换会话变量，并在一致性读事务中执行两条查询。
 SELECT r.record_id, r.measured_at, r.metric_value, r.source, r.is_abnormal, m.unit
 FROM metric_dict AS m
-JOIN health_record AS r ON r.metric_id = m.metric_id
+JOIN health_record AS r ON r.metric_id = m.metric_id AND r.voided_at IS NULL
 WHERE m.metric_code = @metric_code
   AND r.elder_user_id = @elder_id
   AND r.measured_at >= @start_at AND r.measured_at < @end_at
@@ -18,7 +18,7 @@ SELECT COUNT(*) AS record_count,
        ROUND(AVG(r.metric_value), 2) AS average_value,
        COUNT(CASE WHEN r.is_abnormal = 1 THEN 1 END) AS abnormal_count
 FROM metric_dict AS m
-JOIN health_record AS r ON r.metric_id = m.metric_id
+JOIN health_record AS r ON r.metric_id = m.metric_id AND r.voided_at IS NULL
 WHERE m.metric_code = @metric_code
   AND r.elder_user_id = @elder_id
   AND r.measured_at >= @start_at AND r.measured_at < @end_at;

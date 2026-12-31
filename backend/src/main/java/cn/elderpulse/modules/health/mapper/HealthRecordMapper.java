@@ -16,6 +16,9 @@ import org.springframework.context.annotation.Profile;
 @Mapper
 @Profile("mysql")
 public interface HealthRecordMapper extends BaseMapper<HealthRecord> {
+    int voidRecord(@Param("elder") long elder, @Param("id") long id,
+                   @Param("actor") long actor, @Param("reason") String reason);
+
     record Summary(String code, String unit, long samples, BigDecimal total, long abnormal, long unassessed) {}
 
     List<Summary> summarize(@Param("elder") long elder, @Param("metric") String metric,
