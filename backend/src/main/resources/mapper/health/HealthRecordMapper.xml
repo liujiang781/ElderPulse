@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.elderpulse.modules.health.mapper.HealthRecordMapper">
+    <update id="voidRecord">
+        update health_record set voided_at=current_timestamp, voided_by=#{actor}, void_reason=#{reason}
+        where elder_user_id=#{elder} and record_id=#{id} and voided_at is null
+    </update>
     <select id="summarize" resultType="cn.elderpulse.modules.health.mapper.HealthRecordMapper$Summary">
         select m.metric_code as code, m.unit, count(r.record_id) as samples,
                sum(r.metric_value) as total,
                count(case when r.is_abnormal=1 then 1 end) as abnormal,
                count(r.record_id)-count(r.is_abnormal) as unassessed
         from metric_dict m
-        left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id
+        left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id and r.voided_at is null
             and r.measured_at &gt;= #{start} and r.measured_at &lt; #{end}
         where m.status=1
         <if test="metric != null">and m.metric_code=#{metric}</if>
@@ -21,7 +25,7 @@
         from sys_user u
         left join metric_dict m on m.metric_code=#{code} and m.status=1
         left join threshold_config t on t.metric_id=m.metric_id and t.elder_user_id=#{elder}
-        left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id
+        left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id and r.voided_at is null
             and r.measured_at between #{start} and #{end}
         where u.user_id=#{actor} and u.status=1 and (
             (u.role='ELDER' and u.user_id=#{elder})
@@ -34,7 +38,7 @@
     <select id="history" resultType="cn.elderpulse.modules.health.model.response.HealthRecordResponse">
         select cast(record_id as char) recordId,metric_code metric,metric_value as `value`,unit,
         measured_at measuredAt,source,is_abnormal abnormal from health_record join metric_dict using(metric_id)
-        where elder_user_id=#{elder}
+        where elder_user_id=#{elder} and voided_at is null
         order by measured_at desc, record_id desc
     </select>
 </mapper>

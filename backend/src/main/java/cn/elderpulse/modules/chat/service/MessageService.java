@@ -13,5 +13,6 @@ public interface MessageService {
 
     PageResult<MessageResponse> history(long peer, long elderId, PageQuery page);
 
+    void markRead(java.util.List<Long> ids);
     PageResult<NotificationResponse> notifications(PageQuery page);
 }

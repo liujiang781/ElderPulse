@@ -13,6 +13,8 @@ import cn.elderpulse.modules.health.model.response.RecordSavedResponse;
 import cn.elderpulse.modules.health.service.HealthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.stream.IntStream;
@@ -53,6 +55,15 @@ public class HealthController {
         } finally {
             slot.release();
         }
+    }
+
+    public record VoidRequest(@NotBlank @Size(max = 200) String reason) {}
+
+    @PatchMapping("/records/{id}/void")
+    ApiResult<Map<String, String>> voidRecord(@PathVariable long elder, @PathVariable long id,
+                                             @RequestBody @Valid VoidRequest input) {
+        service.voidRecord(elder, id, input.reason());
+        return ApiResult.ok(Map.of("status", "VOIDED"));
     }
 
     @GetMapping("/records")

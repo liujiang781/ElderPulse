@@ -60,6 +60,7 @@ input[type=range]{accent-color:var(--accent);padding:0}
 .log .thumbnail{padding:0;cursor:zoom-in;background:transparent;border:0;height:auto}
 .shell .modal.picture{width:min(92vw,1000px)}
 .picture>img{display:block;max-width:100%;max-height:65vh;margin:16px auto;object-fit:contain}
+.noteDetail{padding:12px 0;border-top:1px solid #8883}
 .noteDetail span{display:block;overflow-wrap:anywhere;margin-top:4px}
 .log img{max-width:340px;max-height:250px;border-radius:8px}
 @keyframes up{from{opacity:0;transform:translateY(9px)}}@keyframes draw{from{stroke-dashoffset:1600}to{stroke-dashoffset:0}}
