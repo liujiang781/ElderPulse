@@ -1,6 +1,6 @@
 # 合并后性能与联系人权限复测
 
-2026-12-30，业务代码基于 `8960aa5`。本轮只新增测试和文档。原始输出见 [本轮证据](evidence/8960aa5/)。
+2026-12-30，业务代码基于 `8960aa5`。本轮只新增测试和文档。原始输出见 [本轮证据](../测试证据/evidence/8960aa5/)。
 
 ## 1. 接口性能
 
@@ -29,7 +29,7 @@
 
 ## 2. 联系人权限
 
-在 [MysqlWorkflowTest](../backend/src/test/java/cn/elderpulse/MysqlWorkflowTest.java) 中使用 MockMvc 和真实 MySQL，测试 `GET /api/elders/{elder}/contacts`。以下 6 项均通过，业务变更随测试事务回滚。
+在 [MysqlWorkflowTest](../../../backend/src/test/java/cn/elderpulse/MysqlWorkflowTest.java) 中使用 MockMvc 和真实 MySQL，测试 `GET /api/elders/{elder}/contacts`。以下 6 项均通过，业务变更随测试事务回滚。
 
 | 场景 | 实测结果 |
 |---|---|

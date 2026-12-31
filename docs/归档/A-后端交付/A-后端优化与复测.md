@@ -34,7 +34,7 @@ MysqlWorkflowTest 验证前后 60 秒均拦截，61 秒放行，显式确认后�
 
 ## 测试与覆盖率
 
-使用 JDK 17、Maven 3.9.14、MySQL 9.6、独立 Redis 和 Node 24。按[后端接入说明](后端接入说明.md)设置两个测试开关，执行 `mvn -f backend/pom.xml verify`。本轮 27 项全部通过，无跳过。打开 backend/target/site/jacoco/index.html 查看明细。全后端覆盖行 574/662（86.7%），分支 183/260（70.4%）。HealthServiceImpl 行 94/96，ReportServiceImpl 行 76/77。
+使用 JDK 17、Maven 3.9.14、MySQL 9.6、独立 Redis 和 Node 24。按[后端接入说明](../../01-软件系统/后端接入说明.md)设置两个测试开关，执行 `mvn -f backend/pom.xml verify`。本轮 27 项全部通过，无跳过。打开 backend/target/site/jacoco/index.html 查看明细。全后端覆盖行 574/662（86.7%），分支 183/260（70.4%）。HealthServiceImpl 行 94/96，ReportServiceImpl 行 76/77。
 
 ## 写入性能
 

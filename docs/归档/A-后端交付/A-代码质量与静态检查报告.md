@@ -17,11 +17,11 @@ Java 包按业务模块组织，接口请求、数据库实体和对外响应分
 
 ## 2. 覆盖率截图和读法
 
-![图 A-1 颐脉后端 JaCoCo 总览](figures/A-quality/overview.png)
+![图 A-1 颐脉后端 JaCoCo 总览](../测试证据/A-quality/overview.png)
 
 图 A-1 中第一个 Cov. 为指令覆盖率。行覆盖率根据 Lines 与 Missed 计算，即 (742 − 100) / 742。分支覆盖率根据 296 个分支中未覆盖的 94 个计算。嵌套类可能共享源代码行，因此按 CSV 类行求和与按源文件统计可能相差一行。
 
-![图 A-2 健康服务实现包 JaCoCo 明细](figures/A-quality/health.png)
+![图 A-2 健康服务实现包 JaCoCo 明细](../测试证据/A-quality/health.png)
 
 | 源文件 | 覆盖行/总行 | 行覆盖率 |
 |---|---:|---:|
@@ -61,4 +61,4 @@ try { mvn -f backend/pom.xml -Pquality verify }
 finally { Remove-Item Env:ELDERPULSE_TEST_MYSQL, Env:ELDERPULSE_TEST_REDIS }
 ```
 
-常规输出位于 backend/target 下的 surefire-reports、site/jacoco、pmd.xml 和 spotbugsXml.xml。双实例复测按[后端接入说明](后端接入说明.md)运行 tests/redis-relay.mjs。
+常规输出位于 backend/target 下的 surefire-reports、site/jacoco、pmd.xml 和 spotbugsXml.xml。双实例复测按[后端接入说明](../../01-软件系统/后端接入说明.md)运行 tests/redis-relay.mjs。

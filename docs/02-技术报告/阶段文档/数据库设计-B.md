@@ -4,13 +4,13 @@
 
 配套文件：
 
-- `docs/figures/图3-1_数据库ER图.png`：数据库 E-R 图
-- `docs/figures/图2-2_分析类图.png`：分析类图，12 个实体类与 12 张表一一对应
+- `docs/02-技术报告/figures/图3-1_数据库ER图.png`：数据库 E-R 图
+- `docs/02-技术报告/figures/图2-2_分析类图.png`：分析类图，12 个实体类与 12 张表一一对应
 - `sql/schema.sql`：建库建表脚本
 - `sql/seed.sql`：样例数据脚本
 - `sql/statistics.sql`：趋势和汇总查询
 - `tests/database-check.sql`：固定样本核对
-- `docs/《社区智慧养老健康监测平台》需求规格说明书.docx`：表2-9 列出分析类的成员与职责
+- `docs/02-技术报告/《社区智慧养老健康监测平台》需求规格说明书.docx`：表2-9 列出分析类的成员与职责
 
 ## 1. 数据库与约定
 
@@ -26,7 +26,7 @@
 
 ## 2. E-R 图
 
-![图3-6 数据库物理 E-R 图](figures/图3-1_数据库ER图.png)
+![图3-6 数据库物理 E-R 图](../figures/图3-1_数据库ER图.png)
 
 图3-6　数据库物理 E-R 图
 
