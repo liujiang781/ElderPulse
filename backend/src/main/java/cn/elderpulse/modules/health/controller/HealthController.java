@@ -14,6 +14,8 @@ import cn.elderpulse.modules.health.service.HealthService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import java.util.Map;
+import java.util.concurrent.Semaphore;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +28,11 @@ import org.springframework.web.bind.annotation.*;
 public class HealthController {
     private final HealthService service;
 
+    // 在事务申请连接前排队。每组允许一个写入和一个交接中的请求，避免热点耗尽连接池。
+    // 分组碰撞只影响排队；跨实例互斥和去重仍由 MySQL 行锁保证。
+    private final Semaphore[] writers = IntStream.range(0, 1024)
+            .mapToObj(i -> new Semaphore(2, true)).toArray(Semaphore[]::new);
+
     @GetMapping("/archive")
     ApiResult<ArchiveResponse> archive(@PathVariable long elder) {
         return ApiResult.ok(service.archive(elder));
@@ -37,8 +44,15 @@ public class HealthController {
     }
 
     @PostMapping("/records")
-    ApiResult<RecordSavedResponse> record(@PathVariable long elder, @RequestBody @Valid HealthRecordCreateRequest body) {
-        return ApiResult.ok(service.record(elder, body));
+    ApiResult<RecordSavedResponse> record(@PathVariable long elder, @RequestBody @Valid HealthRecordCreateRequest body)
+            throws InterruptedException {
+        var slot = writers[Math.floorMod(Long.hashCode(elder), writers.length)];
+        slot.acquire();
+        try {
+            return ApiResult.ok(service.record(elder, body));
+        } finally {
+            slot.release();
+        }
     }
 
     @GetMapping("/records")

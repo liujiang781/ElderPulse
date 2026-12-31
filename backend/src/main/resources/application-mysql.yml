@@ -4,6 +4,14 @@ spring:
     url: "${DB_URL:jdbc:mysql://localhost:3306/elder_pulse?serverTimezone=Asia/Shanghai}"
     username: "${DB_USER}"
     password: "${DB_PASSWORD}"
+    hikari:
+      # 每条连接复用热点 SQL 的预编译语句。事务状态由 JDBC 管理，不在 SQL 中手动切换。
+      data-source-properties:
+        useServerPrepStmts: true
+        cachePrepStmts: true
+        prepStmtCacheSize: 128
+        prepStmtCacheSqlLimit: 2048
+        useLocalSessionState: true
   sql:
     init:
       mode: never

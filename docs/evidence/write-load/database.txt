@@ -1,0 +1,132 @@
+[finalmixed]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+100	2850
+[finalmysql]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	4.905	2968
+COMMIT	606	2.317	1404
+[finalredis5]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	4.476	2708
+COMMIT	606	2.359	1430
+[finalredis6]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	4.167	2521
+COMMIT	606	2.22	1345
+[finalredis8]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	8.888	5378
+COMMIT	606	4.99	3024
+[finalusers]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+1	1	1	1
+operation	count	avg_ms	total_ms
+COMMIT	101	4.173	422
+elder_row_lock	102	0.45	46
+[postmixed]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+100	2825
+[postmysql1]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	7.55	4568
+COMMIT	606	2.519	1527
+[postmysql2]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	7.858	4754
+COMMIT	606	2.567	1556
+[postredis1]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	10.947	6623
+COMMIT	606	3.479	2108
+[postredis2]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	6.912	4182
+COMMIT	606	2.604	1578
+[postredis3]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	6.738	4077
+COMMIT	606	2.544	1541
+[postusers]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+1	1	1	1
+operation	count	avg_ms	total_ms
+COMMIT	102	3.586	366
+elder_row_lock	101	0.574	58
+[premysql1]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	79.338	48000
+COMMIT	606	2.083	1262
+[premysql2]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	82.433	49872
+COMMIT	606	2.405	1458
+[preredis1]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	74.097	44829
+COMMIT	606	1.908	1157
+[preredis2b2]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	82.542	49938
+COMMIT	606	2.294	1390
+[preredis3]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	81.777	49475
+COMMIT	606	2.326	1410
+[tunedmysql1]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	5.005	3028
+COMMIT	606	2.267	1374
+[tunedmysql2]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	5.696	3446
+COMMIT	606	2.347	1423
+[tunedredis1]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	4.853	2936
+COMMIT	606	2.435	1476
+[tunedredis2]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	4.951	2995
+COMMIT	606	2.478	1501
+[tunedredis3]
+records_joined / distinct_records / alerts / notifications OR users_written / records_total
+605	605	605	605
+operation	count	avg_ms	total_ms
+elder_row_lock	605	5.13	3104
+COMMIT	606	2.518	1526

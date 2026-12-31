@@ -130,9 +130,9 @@ public class HealthServiceImpl implements HealthService {
         long actor = StpUtil.getLoginIdAsLong();
         // 先锁定再读，避免等待锁前就建立旧的 MySQL 一致性读快照。
         if (users.lockElder(elder) == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        Role role = guard.requireElderAccess(elder);
-        var context = records.recordContext(elder, body.metric(), time.minusMinutes(1), time.plusMinutes(1));
-        if (context == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "指标不存在或已停用");
+        var context = records.recordContext(actor, elder, body.metric(), time.minusMinutes(1), time.plusMinutes(1));
+        if (context == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问");
+        if (context.metricId() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "指标不存在或已停用");
         if (!SUPPORTED_METRICS.contains(context.metricCode()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "暂不支持此指标");
         var value = body.value();
@@ -157,7 +157,7 @@ public class HealthServiceImpl implements HealthService {
         record.setMetricId(context.metricId());
         record.setMetricValue(value);
         record.setMeasuredAt(time);
-        record.setSource(role.name());
+        record.setSource(context.actorRole().name());
         record.setEnteredBy(actor);
         record.setIsAbnormal(abnormal);
         records.insert(record);
@@ -173,7 +173,7 @@ public class HealthServiceImpl implements HealthService {
                 inbox.notify(id, "新的异常预警", "ALERT", alert.getAlertId());
             }
         }
-        return new RecordSavedResponse(record.getRecordId().toString(), role, abnormal, assessment, match);
+        return new RecordSavedResponse(record.getRecordId().toString(), context.actorRole(), abnormal, assessment, match);
     }
 
     @Override

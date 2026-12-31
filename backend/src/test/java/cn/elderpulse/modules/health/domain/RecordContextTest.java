@@ -9,7 +9,7 @@ import static cn.elderpulse.modules.health.domain.HealthRules.Match.*;
 class RecordContextTest {
     private RecordContext context(String... values) {
         var sorted = Stream.of(values).map(BigDecimal::new).sorted().toList();
-        return new RecordContext(1L, "SYS_BP", "mmHg", null, null, null, null,
+        return new RecordContext(cn.elderpulse.security.Role.DOCTOR, 1L, "SYS_BP", "mmHg", null, null, null, null,
                 sorted.isEmpty() ? null : sorted.get(0),
                 sorted.isEmpty() ? null : sorted.get(sorted.size() - 1));
     }

@@ -21,7 +21,7 @@ public interface HealthRecordMapper extends BaseMapper<HealthRecord> {
     List<Summary> summarize(@Param("elder") long elder, @Param("metric") String metric,
                             @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
-    RecordContext recordContext(@Param("elder") long elder, @Param("code") String code,
+    RecordContext recordContext(@Param("actor") long actor, @Param("elder") long elder, @Param("code") String code,
                                 @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
     IPage<HealthRecordResponse> history(Page<?> page, @Param("elder") long elder);
 }

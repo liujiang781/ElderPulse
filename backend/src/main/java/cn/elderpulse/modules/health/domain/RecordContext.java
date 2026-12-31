@@ -1,11 +1,12 @@
 package cn.elderpulse.modules.health.domain;
 
 import java.math.BigDecimal;
+import cn.elderpulse.security.Role;
 import cn.elderpulse.modules.health.domain.HealthRules.Match;
 import cn.elderpulse.modules.health.domain.HealthRules.Range;
 
 // 仅用于同一老人、同一指标、闭区间 ±1 分钟的写入校验。
-public record RecordContext(Long metricId, String metricCode, String unit,
+public record RecordContext(Role actorRole, Long metricId, String metricCode, String unit,
                             BigDecimal inputMin, BigDecimal inputMax,
                             BigDecimal lowerLimit, BigDecimal upperLimit,
                             BigDecimal minValue, BigDecimal maxValue) {
