@@ -73,7 +73,7 @@ public class MessageServiceImpl implements MessageService {
 
     @Override
     public PageResult<NotificationResponse> notifications(PageQuery page) {
-        // 只返回提示和业务编号，原始内容仍要走实时关系校验。
+        // 摘要由查询按当前关系生成，WebSocket 仍只发送事件类型。
         return PageResult.from(notifications.inbox(page.toPage(), StpUtil.getLoginIdAsLong()));
     }
 }

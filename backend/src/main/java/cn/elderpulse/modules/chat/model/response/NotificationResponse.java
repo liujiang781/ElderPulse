@@ -11,6 +11,7 @@ import lombok.Setter;
 public class NotificationResponse {
     private String notificationId;
     private String title;
+    private String detail;
     private String bizType;
     private String bizId;
     private Integer isRead;

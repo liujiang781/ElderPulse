@@ -406,7 +406,12 @@ class MysqlWorkflowTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/notifications").header("Authorization",doctor))
                 .andExpect(jsonPath("$.data.items[0].bizId").value(messageId))
-                .andExpect(jsonPath("$.data.items[0].bizType").value("MESSAGE"));
+                .andExpect(jsonPath("$.data.items[0].bizType").value("MESSAGE"))
+                .andExpect(jsonPath("$.data.items[0].detail").value("陈晓（王建国的会话）：收到"));
+        mvc.perform(delete("/api/elders/3/relations/F-1").header("Authorization", login("admin")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/notifications").header("Authorization", doctor))
+                .andExpect(jsonPath("$.data.items[0].detail").value("关联内容已不可用"));
     }
 
     @Test void noticesAndDoctorTransfer() throws Exception {

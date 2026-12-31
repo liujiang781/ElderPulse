@@ -85,3 +85,32 @@ test('实时通知使用首帧认证，退出后忽略旧连接',async t=>{
  assert.deepEqual(events,['READY','MESSAGE','ALERT','REPORT'])
  assert.deepEqual(status,[true])
 })
+test('密码错误与已登录会话过期使用不同提示',async()=>{
+ let expired=0
+ const api=client(()=>expired++,async()=>Response.json({code:401},{status:401}))
+ await assert.rejects(api.login('admin','wrong'),/账号或密码错误/)
+ assert.equal(expired,0)
+})
+test('同一标签页刷新后恢复令牌，退出和过期后不恢复',async t=>{
+ const saved=new Map()
+ const storage={getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)}
+ Object.defineProperty(globalThis,'sessionStorage',{value:storage,configurable:true})
+ t.after(()=>delete globalThis.sessionStorage)
+ const send=async(path,opts)=>{
+  if(path==='/api/auth/login')return Response.json({code:0,data:{accessToken:'demo-token',expiresIn:7200}})
+  assert.equal(opts.headers.Authorization,'Bearer demo-token')
+  return Response.json({code:0,data:{role:'ADMIN'}})
+ }
+ const first=client(undefined,send)
+ await first.login('admin','test')
+ const refreshed=client(undefined,send)
+ assert.equal(refreshed.restore(),true)
+ assert.equal((await refreshed.me()).role,'ADMIN')
+ refreshed.clear()
+ assert.equal(client().restore(),false)
+ await first.login('admin','test')
+ const [key]=saved.keys()
+ saved.set(key,JSON.stringify({token:'stale',until:Date.now()-1}))
+ assert.equal(client().restore(),false)
+ assert.equal(saved.size,0)
+})
