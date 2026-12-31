@@ -5,6 +5,7 @@
         select cast(alert_id as char) alertId,cast(record_id as char) recordId,metric_code metric,
         metric_value metricValue,unit,alert_type alertType,a.status,created_at createdAt
         from alert_record a join metric_dict using(metric_id) where elder_user_id=#{elder}
+        and exists (select 1 from health_record h where h.record_id=a.record_id and h.voided_at is null)
         order by alert_id desc
     </select>
 </mapper>

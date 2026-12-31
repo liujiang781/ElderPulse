@@ -21,4 +21,5 @@ public class HealthRecord {
     private String source;
     private Long enteredBy;
     private Boolean isAbnormal;
+    private LocalDateTime voidedAt;
 }

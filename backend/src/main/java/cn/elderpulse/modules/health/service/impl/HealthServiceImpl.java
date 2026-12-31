@@ -109,11 +109,22 @@ public class HealthServiceImpl implements HealthService {
         return PageResult.from(alerts.alerts(page.toPage(), elder));
     }
 
+    @Transactional
+    @Override
+    public void voidRecord(long elder, long id, String reason) {
+        if (users.lockElder(elder) == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        doctor(elder);
+        if (records.voidRecord(elder, id, StpUtil.getLoginIdAsLong(), reason.strip()) != 1) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "记录已作废或不存在");
+        }
+    }
+
     @Override
     public void handle(long elder, long alert) {
         doctor(elder);
         // 在一条 UPDATE 内同时判断所属老人和当前状态，防止重复处理。
         int changed = alerts.update(null, Wrappers.<AlertRecord>lambdaUpdate()
+                .exists("select 1 from health_record h where h.record_id=alert_record.record_id and h.voided_at is null")
                 .eq(AlertRecord::getElderUserId, elder).eq(AlertRecord::getAlertId, alert)
                 .eq(AlertRecord::getStatus, "PENDING").set(AlertRecord::getStatus, "HANDLED")
                 .set(AlertRecord::getHandledBy, StpUtil.getLoginIdAsLong())
@@ -186,6 +197,7 @@ public class HealthServiceImpl implements HealthService {
         // 采用左闭右开区间，连续查询两天不会重复计算午夜的记录。
         var points = records.selectList(Wrappers.<HealthRecord>lambdaQuery()
                 .eq(HealthRecord::getElderUserId, elder).eq(HealthRecord::getMetricId, m.getMetricId())
+                .isNull(HealthRecord::getVoidedAt)
                 .ge(HealthRecord::getMeasuredAt, from).lt(HealthRecord::getMeasuredAt, until)
                 .orderByAsc(HealthRecord::getMeasuredAt).orderByAsc(HealthRecord::getRecordId))
                 .stream().map(row -> new HealthPointResponse(row.getMeasuredAt().atZone(ZONE).toOffsetDateTime(),

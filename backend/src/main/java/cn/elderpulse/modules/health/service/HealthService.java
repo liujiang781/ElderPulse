@@ -23,6 +23,8 @@ public interface HealthService {
 
     PageResult<AlertResponse> alerts(long elder, PageQuery page);
 
+    void voidRecord(long elder, long id, String reason);
+
     void handle(long elder, long alert);
 
     RecordSavedResponse record(long elder, HealthRecordCreateRequest body);
