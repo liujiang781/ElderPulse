@@ -1,17 +1,19 @@
 # Git 协作与 Code Review 记录
 
-仓库 https://github.com/liujiang781/ElderPulse 。统计截止主分支 aafe767，按作者字段统计可达提交，合并和普通提交分列。
+仓库 https://github.com/liujiang781/ElderPulse 。统计截至 qiren 分支 089e986，按作者字段统计可达提交，合并和普通提交分列。
 
 | Git 作者 | 非合并 | 合并 | 合计 | 主要分支或来源 |
 |---|---:|---:|---:|---|
 | liumengyang | 17 | 4 | 21 | feature/system 及主分支文档 |
-| unknown | 11 | 4 | 15 | qiren 的数据库、测试、报告与答辩材料 |
+| unknown | 14 | 4 | 18 | qiren 的数据库、测试、报告与答辩材料 |
 | qiren060616 | 1 | 7 | 8 | 需求说明书及仓库合并 |
 | cwx | 19 | 2 | 21 | feature/frontend-c |
 | 暮雨 | 0 | 8 | 8 | PR 合并 |
-| 合计 | 48 | 25 | 73 | 去重后的 Git 提交对象 |
+| 合计 | 51 | 25 | 76 | 去重后的 Git 提交对象 |
 
-复算命令为 git shortlog -sn --no-merges aafe767 和 git shortlog -sn --merges aafe767。B 的工作按 qiren 分支和提交内容对应 12 次非合并提交，其中 11 次作者字段为 unknown，另 1 次为 qiren060616。作者别名及合并操作单列，贡献比例不能从提交数量推算。
+按分支和提交内容归属，刘梦阳 17 次、梁雯惠 15 次、程婉芯 19 次非合并提交。梁雯惠的 15 次包含 unknown 名下的 14 次及 qiren060616 的 7316707。合并单列，提交数不折算为贡献比例。
+
+复算命令为 git shortlog -sn --no-merges 089e986 和 git shortlog -sn --merges 089e986。
 
 ## 主要合并与评审依据
 
