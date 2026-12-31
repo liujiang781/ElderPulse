@@ -50,6 +50,27 @@ class MysqlWorkflowTest {
     @Autowired JdbcTemplate jdbc;
     @MockitoSpyBean Inbox inbox;
 
+    @Test void writeContextChecksCurrentPermissionsBeforeMetricErrors() throws Exception {
+        String path = "/api/elders/3/records";
+        String body = """
+                {"metric":"SYS_BP","unit":"mmHg","value":125,"measuredAt":"2025-04-01T08:00:00+08:00"}
+                """;
+        for (String user : new String[]{"admin", "doc_li", "elder_zhao"}) {
+            mvc.perform(post(path).header("Authorization", login(user))
+                    .contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        }
+        var family = login("family_chen");
+        var invalid = body.replace("SYS_BP", "UNKNOWN");
+        mvc.perform(post(path).header("Authorization", family).contentType(MediaType.APPLICATION_JSON)
+                .content(invalid)).andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/elders/3/relations/F-1").header("Authorization", login("admin")))
+                .andExpect(status().isOk());
+        mvc.perform(post(path).header("Authorization", family).contentType(MediaType.APPLICATION_JSON)
+                .content(invalid)).andExpect(status().isForbidden());
+        mvc.perform(post(path).header("Authorization", login("elder_wang")).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.data.source").value("ELDER"));
+    }
+
     @Test void inclusiveWindowAndConfirmedConflict() throws Exception {
         var doctor = login("doc_zhang");
         var family = login("family_chen");
@@ -406,7 +427,12 @@ class MysqlWorkflowTest {
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/notifications").header("Authorization",doctor))
                 .andExpect(jsonPath("$.data.items[0].bizId").value(messageId))
-                .andExpect(jsonPath("$.data.items[0].bizType").value("MESSAGE"));
+                .andExpect(jsonPath("$.data.items[0].bizType").value("MESSAGE"))
+                .andExpect(jsonPath("$.data.items[0].detail").value("陈晓（王建国的会话）：收到"));
+        mvc.perform(delete("/api/elders/3/relations/F-1").header("Authorization", login("admin")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/notifications").header("Authorization", doctor))
+                .andExpect(jsonPath("$.data.items[0].detail").value("关联内容已不可用"));
     }
 
     @Test void noticesAndDoctorTransfer() throws Exception {

@@ -112,18 +112,22 @@ ${filters}<template v-if="page==='stats'">${graph}</template>
 <div ref="log" class="log"><p v-if="!peer">{{contacts.length?'点击上方姓名开始对话':''}}</p><p v-else-if="!messages.length">暂无消息</p>
 <div v-for="m in messages" :key="m.messageId||m.id" :class="{mine:m.senderId===uid}"><small>{{name(m.senderId)}}　{{dateText(m.createdAt)}}</small>
 <p v-if="m.type==='TEXT'">{{m.text}}</p><small v-else-if="!m.url&&!m.attachmentId">{{m.type==='VOICE'?'语音':'图片'}}附件不可用</small><button v-else-if="!m.url&&!files[m.attachmentId]" @click="attachment(m)">加载{{m.type==='VOICE'?'语音':'图片'}}</button>
-<img v-else-if="m.type==='IMAGE'" :src="m.url||files[m.attachmentId]" alt="聊天图片"><audio v-else controls :src="m.url||files[m.attachmentId]"></audio></div></div>
-<form class="row" v-if="peer" @submit.prevent="send()"><input v-model="draft" maxlength="1000" placeholder="输入消息" style="flex:1"><input hidden type="file" ref="image" accept="image/png,image/jpeg" @change="if($event.target.files.length)send('IMAGE',$event.target.files[0]);$event.target.value=''"><button type="button" :disabled="busy||recording" @click="$refs.image.click()">图片</button>
+<button type="button" class="thumbnail" v-else-if="m.type==='IMAGE'" @click="open('picture',{src:m.url||files[m.attachmentId]})" aria-label="放大聊天图片"><img :src="m.url||files[m.attachmentId]" alt="聊天图片"></button><audio v-else controls :src="m.url||files[m.attachmentId]"></audio></div></div>
+<form class="row" v-if="peer" @submit.prevent="send()"><input v-model="draft" maxlength="1000" placeholder="输入消息" style="flex:1"><input hidden type="file" ref="image" accept="image/png,image/jpeg" @change="previewFile($event.target.files[0]);$event.target.value=''"><button type="button" :disabled="busy||recording" @click="$refs.image.click()">图片</button>
 <button type="button" :disabled="busy" @click="voice">{{recording?'停止并发送':'录制语音'}}</button><button v-if="recording" type="button" @click="stop">取消录音</button><button class="primary" :disabled="!draft.trim()||busy||recording">发送</button></form>
 </section>
 </article></main>
 <div v-if="panel" class="shade" @click.self="close">
-<div class="glass modal" role="dialog" aria-modal="true">
-<div class="between"><h2>{{({notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
+<div class="glass modal" :class="{picture:panel==='picture'}" role="dialog" aria-modal="true">
+<div class="between"><h2>{{({picture:'图片预览',notes:'站内通知',switch:'当前账号',record:'新增测量',profile:'编辑档案',limit:'预警阈值',report:'健康建议报告',notice:'社区资讯',article:'资讯详情',user:'新建账号',bind:'建立关系'})[panel]}}</h2><button aria-label="关闭" @click="close"><ico n="close"/></button></div>
 <template v-if="panel==='switch'"><p>{{user.displayName}} · {{roles[user.role]}}</p>
 <template v-if="!live"><small>切换演示身份 · 仅使用虚构数据</small><button class="entry" v-for="p in db.users.filter(x=>x.enabled)" @click="demo(p.userId)">{{p.displayName}}<small>{{roles[p.role]}}</small></button></template>
 <button v-if="!live" @click="resetDemo">重置演示数据</button> <button @click="exit()">{{live?'退出':'进入正式登录'}}</button></template>
-<template v-if="panel==='notes'"><small v-if="live">{{online?'实时接收中':'正在重连 · 每 15 秒刷新'}}</small><p v-if="!notices.length">暂无站内通知</p><p v-for="n in notices">{{n.title}}　{{dateText(n.createdAt)}}</p></template>
+<template v-if="panel==='picture'">
+<img :src="form.src" alt="图片预览" @error="error='图片无法显示，请重新选择或加载'">
+<div class="row" v-if="form.previewFile"><button @click="close">取消</button><button class="primary" :disabled="busy||!!error" @click="send('IMAGE',form.previewFile)">发送图片</button></div>
+</template>
+<template v-if="panel==='notes'"><small v-if="live">{{online?'实时接收中':'正在重连 · 每 15 秒刷新'}}</small><p v-if="!notices.length">暂无站内通知</p><p v-for="n in notices" class="noteDetail"><b>{{n.title}}</b> <small>{{dateText(n.createdAt)}}</small><span v-if="n.detail">{{n.detail}}</span></p></template>
 <template v-if="panel==='article'"><h2>{{form.title}}</h2><small>{{dateText(form.createdAt)}}</small><p>{{form.content}}</p><div class="row" v-if="admin"><button @click="panel='notice'">编辑</button><button @click="update('remove',db.notices.find(n=>n.noticeId===form.noticeId))">撤下</button></div></template>
 <form class="stack" v-if="['record','profile','limit','report','user','bind','notice'].includes(panel)" @submit.prevent="panel==='record'?save():update(({profile:'archive',limit:'limit',report:'report',user:'user',bind:'bind',notice:'notice'})[panel])">
 <template v-if="panel==='record'||panel==='limit'">

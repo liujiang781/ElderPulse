@@ -83,7 +83,9 @@ const app=createApp({
  bindings(){return this.live?this.relations:this.db.users.filter(p=>p.elderId===this.eid&&['DOCTOR','FAMILY'].includes(p.role)&&this.eid).map(p=>({...p,type:p.role}))},
  css(){let [,sky,light,hill,accent,ink,glass,blur]=this.theme;const C=accent.match(/[0-9a-f]{2}/gi).map(x=>parseInt(x,16));return {'--third':this.theme[9]?this.theme[10]:(this.doctor?"transparent":accent),'--orange':this.theme[11]||accent,'--fg':C[0]*.299+C[1]*.587+C[2]*.114>152?'#17261e':'white','--sky':sky,'--light':light,'--hill':hill,'--accent':accent,'--ink':ink,'--glass':glass+'%','--blur':blur+'px'}},
  },
- mounted(){if(location.protocol==='file:'){if(!this.user)this.uid='3';this.select()}document.addEventListener('pointermove',e=>{if(this.admin)return;const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
+ mounted(){
+ if(location.protocol!=='file:'&&api.restore())this.run(()=>this.enter(location.hash.slice(1)))
+ if(location.protocol==='file:'){if(!this.user)this.uid='3';this.select()}document.addEventListener('pointermove',e=>{if(this.admin)return;const g=e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-r.left+'px');g.style.setProperty('--my',e.clientY-r.top+'px')});window.onhashchange=()=>{let n=location.hash.slice(1)||'home';if(this.user&&n!==this.page)this.go(n)}},
  methods:{
  dateText,day,now,
  say(s){this.toast=s;clearTimeout(timer);timer=setTimeout(()=>this.toast='',3600)},
@@ -92,7 +94,7 @@ const app=createApp({
  persist(){if(!this.live)try{localStorage.setItem(dataKey,JSON.stringify(this.db))}catch{this.say('本机空间不足，新增数据仅在本页有效')}},
  async run(fn){if(this.busy)return;this.busy=true;this.error=''
  try{await fn()}catch(e){this.error=e.message==='Failed to fetch'?'无法连接后端，请检查服务':e.message;this.say(this.error)}finally{this.busy=false}},
- close(){this.panel='';this.form={};this.error=''},
+ close(){if(this.form.previewFile)URL.revokeObjectURL(this.form.src);this.panel='';this.form={};this.error=''},
  open(panel,form={}){this.form={...form};this.error='';this.panel=panel},
  stop(){if(rec?.state==='recording'){rec.onstop=null;rec.stop();rec.stream.getTracks().forEach(t=>t.stop())}clearTimeout(limitTimer);this.recording=false},
  clean(){seq++;this.book=[];this.bookStatus='';this.stop();this.close();this.roleFilter=this.draft=this.search=this.start=this.end='';this.metric='SYS_BP';this.hover=-1;this.liveStats=null;this.peer='';this.clearFiles()},
@@ -100,7 +102,14 @@ const app=createApp({
  demo(id){this.exit();this.db=cached(dataKey,fresh);this.uid=id;this.select()},
  select(){this.clean();this.eid=this.elders[0]?.elderId||'';this.go('home')},
  async login(){await this.run(async()=>{await api.login(this.auth.username,this.auth.password)
- const me=await api.me();this.live=true;this.showPassword=false;this.account=me;this.uid=me.userId;this.db=empty();this.auth={};try{this.directory=await api.request('/elders');this.select();this.listen()}catch(err){this.exit();throw err}})},
+ await this.enter('home')})},
+ async enter(page){
+ const me=await api.me()
+ const directory=await api.request('/elders')
+ this.live=true;this.showPassword=false;this.account=me;this.uid=me.userId;this.db=empty();this.auth={}
+ this.directory=directory;this.eid=this.elders[0]?.elderId||''
+ this.go(page);this.listen()
+ },
  listen(){
  clearInterval(poll)
  const fallback=()=>{if(this.live&&!this.online&&!document.hidden)this.refreshInbox('READY')}
@@ -136,7 +145,7 @@ const app=createApp({
  this.say(err.message)
  }
  },
- clearFiles(){Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={}},
+ clearFiles(){if(this.panel==='picture')this.close();Object.values(this.files).forEach(u=>URL.revokeObjectURL(u));this.files={}},
  go(n){this.clean();this.page=this.links.some(r=>r.path===n)?n:'home'
  if(location.hash!=='#'+this.page)location.hash=this.page
  if(this.page==='chat'&&!this.live&&this.contacts.length===1)this.peer=this.contacts[0].userId
@@ -277,7 +286,10 @@ const app=createApp({
  if(kind==='bind'){
  const u=db.users.find(x=>x.userId===f.userId)
  if(!u||!e)throw Error('请选择关联对象')
- if(!confirm('确认建立关系？同一老人的原负责医生将随改派失去权限。'))return
+ const question=u.role==='FAMILY'
+ ?'确认将 '+u.displayName+' 绑定为 '+this.elder.displayName+' 的家属？绑定后可查看健康数据并代录测量。'
+ :'确认将 '+u.displayName+' 分配为 '+this.elder.displayName+' 的负责医生？改派后原医生将失去访问权限。'
+ if(!confirm(question))return
  await act(p+'/relations','POST',{type:u.role,userId:u.userId},()=>{
  if(u.role==='DOCTOR')db.users.filter(x=>x.role==='DOCTOR'&&x.elderId===e).forEach(x=>x.elderId=null)
  u.elderId=e})
@@ -300,6 +312,13 @@ const app=createApp({
  if(!this.start||!this.end||this.start>this.end)throw Error('请检查日期范围')
  if(this.live){const n=seq,signature=[this.eid,this.metric,this.start,this.end].join(),a=await api.stats(this.eid,this.metric,this.start,day(this.end,1));if(seq===n&&signature===[this.eid,this.metric,this.start,this.end].join())this.liveStats=a}
  })},
+ previewFile(file){
+ if(!file)return
+ if(!file.size||file.size>5242880||!['image/png','image/jpeg'].includes(file.type)){
+ this.say('请选择 5 MB 以内的 PNG 或 JPEG 图片');return
+ }
+ this.open('picture',{previewFile:file,src:URL.createObjectURL(file)})
+ },
  send(type='TEXT',file){this.run(async()=>{
  const peer=this.peer,body=this.draft.trim(),owner=this.uid
  if(!peer||!this.contacts.some(c=>c.userId===peer))throw Error('请先选择联系人')
@@ -317,6 +336,7 @@ const app=createApp({
  this.db.msgs.push({id:String(Date.now()),elderId:this.eid,type,text:body,url,senderId:this.uid,receiverId:peer,createdAt:now()})
  this.notify(peer,'收到来自 '+this.user.displayName+' 的消息');this.persist()
  }
+ if(type==='IMAGE'&&this.form.previewFile===file)this.close()
  if(type==='TEXT'&&this.draft.trim()===body)this.draft=''
  if(this.live){await this.refreshInbox('READY');this.scroll();return}
  await this.load();this.scroll()
@@ -333,7 +353,13 @@ const app=createApp({
  rec.onstop=()=>{clearTimeout(limitTimer);stream.getTracks().forEach(t=>t.stop());this.recording=false;if(seq===epoch&&this.peer===peer&&this.page==='chat')this.send('VOICE',new File(parts,'voice.webm',{type:'audio/webm'}))}
  rec.start();this.recording=true;limitTimer=setTimeout(()=>{if(this.recording)rec.stop()},60000)
  }catch{this.say('无法录音，请检查浏览器和麦克风权限')}},
- attachment(m){this.run(async()=>{const n=seq,b=await api.attachment(m.attachmentId,this.peer,this.eid);if(n===seq)this.files[m.attachmentId]=URL.createObjectURL(b)})},
+ attachment(m){this.run(async()=>{
+ const n=seq,b=await api.attachment(m.attachmentId,this.peer,this.eid)
+ if(n!==seq)return
+ const src=URL.createObjectURL(b)
+ this.files[m.attachmentId]=src
+ if(m.type==='IMAGE')this.open('picture',{src})
+ })},
  resetDemo(){if(this.live||!confirm('清除本机演示记录和聊天并恢复初始数据？'))return;this.db=fresh();this.persist();this.uid='3';this.select()},
  contact(id){
  if(!this.contacts.some(c=>c.userId===id)||this.peer===id)return

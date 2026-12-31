@@ -15,14 +15,21 @@
         order by m.metric_id
     </select>
     <select id="recordContext" resultType="cn.elderpulse.modules.health.domain.RecordContext">
-        select m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max,
+        <!-- 已锁定在用老人。无权访问时不返回行；有权但指标无效时保留角色用于区分 403 和 400。 -->
+        select u.role actor_role, m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max,
                t.lower_limit, t.upper_limit, min(r.metric_value) min_value, max(r.metric_value) max_value
-        from metric_dict m
+        from sys_user u
+        left join metric_dict m on m.metric_code=#{code} and m.status=1
         left join threshold_config t on t.metric_id=m.metric_id and t.elder_user_id=#{elder}
         left join health_record r on r.elder_user_id=#{elder} and r.metric_id=m.metric_id
             and r.measured_at between #{start} and #{end}
-        where m.metric_code=#{code} and m.status=1
-        group by m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max, t.lower_limit, t.upper_limit
+        where u.user_id=#{actor} and u.status=1 and (
+            (u.role='ELDER' and u.user_id=#{elder})
+            or (u.role='DOCTOR' and exists (select 1 from doctor_elder d
+                where d.doctor_user_id=u.user_id and d.elder_user_id=#{elder} and d.status=1))
+            or (u.role='FAMILY' and exists (select 1 from family_binding f
+                where f.family_user_id=u.user_id and f.elder_user_id=#{elder} and f.status=1)))
+        group by u.role, m.metric_id, m.metric_code, m.unit, m.input_min, m.input_max, t.lower_limit, t.upper_limit
     </select>
     <select id="history" resultType="cn.elderpulse.modules.health.model.response.HealthRecordResponse">
         select cast(record_id as char) recordId,metric_code metric,metric_value as `value`,unit,

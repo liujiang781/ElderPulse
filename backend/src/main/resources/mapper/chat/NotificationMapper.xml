@@ -2,8 +2,43 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="cn.elderpulse.modules.chat.mapper.NotificationMapper">
     <select id="inbox" resultType="cn.elderpulse.modules.chat.model.response.NotificationResponse">
-        select cast(notification_id as char) notificationId,title,biz_type bizType,cast(biz_id as char) bizId,
-        is_read isRead,created_at createdAt from notification where user_id=#{user}
-        order by notification_id desc
+        select cast(n.notification_id as char) notificationId, n.title, n.biz_type bizType,
+               cast(n.biz_id as char) bizId, n.is_read isRead, n.created_at createdAt,
+        case
+          when m.message_id is not null and sender.status=1 and recipient.status=1
+            and exists (select 1 from doctor_elder d where d.elder_user_id=e.user_id and d.status=1
+              and d.doctor_user_id=if(sender.role='DOCTOR',sender.user_id,recipient.user_id))
+            and ((sender.role='DOCTOR' and recipient.role in ('FAMILY','ELDER'))
+              or (recipient.role='DOCTOR' and sender.role in ('FAMILY','ELDER')))
+            and (e.user_id in (sender.user_id,recipient.user_id) or exists (
+              select 1 from family_binding f where f.elder_user_id=e.user_id and f.status=1
+              and f.family_user_id=if(sender.role='FAMILY',sender.user_id,recipient.user_id)))
+          then concat(sender.real_name, '（', e.real_name, '的会话）：',
+               case m.content_type when 'IMAGE' then '[图片]' when 'VOICE' then '[语音]'
+               else concat(left(m.content,60),if(char_length(m.content)>60,'…','')) end)
+          when a.alert_id is not null and exists (select 1 from doctor_elder d
+            where d.elder_user_id=e.user_id and d.doctor_user_id=n.user_id and d.status=1)
+          then concat(e.real_name,' · ',metric.metric_name,' ',a.metric_value,' ',metric.unit,
+               if(a.alert_type='ABOVE_UPPER','，高于上限','，低于下限'))
+          when r.report_id is not null and (e.user_id=n.user_id or exists (
+            select 1 from family_binding f where f.elder_user_id=e.user_id
+            and f.family_user_id=n.user_id and f.status=1))
+          then concat(author.real_name,'医生发来',e.real_name,'的建议报告（',r.period_start,' 至 ',r.period_end,'）')
+          when ann.announcement_id is not null then ann.title
+          else '关联内容已不可用'
+        end detail
+        from notification n
+        join sys_user recipient on recipient.user_id=n.user_id and recipient.status=1
+        left join chat_message m on n.biz_type='MESSAGE' and m.message_id=n.biz_id and m.receiver_id=n.user_id
+        left join sys_user sender on sender.user_id=m.sender_id
+        left join alert_record a on n.biz_type='ALERT' and a.alert_id=n.biz_id
+        left join metric_dict metric on metric.metric_id=a.metric_id
+        left join health_report r on n.biz_type='REPORT' and r.report_id=n.biz_id
+            and r.receiver_id=n.user_id and r.status='SENT'
+        left join sys_user author on author.user_id=r.doctor_user_id
+        left join sys_user e on e.user_id=coalesce(m.elder_user_id,a.elder_user_id,r.elder_user_id) and e.status=1
+        left join announcement ann on n.biz_type='ANNOUNCEMENT' and ann.announcement_id=n.biz_id and ann.status='PUBLISHED'
+        where n.user_id=#{user}
+        order by n.notification_id desc
     </select>
 </mapper>

@@ -35,7 +35,23 @@ export function client(expired=()=>{},send=fetch){
    disconnect=()=>{stopped=true;clearTimeout(deadline);clearTimeout(retry);socket?.close()}
    connect()
  }
- function clear(){disconnect();token='';until=0;generation++}
+ const sessionKey='elderpulse.session.v1'
+ function clear(){
+   disconnect();token='';until=0;generation++
+   try{sessionStorage.removeItem(sessionKey)}catch{}
+ }
+ function restore(){
+   try{
+     const saved=JSON.parse(sessionStorage.getItem(sessionKey))
+     if(!saved)return false
+     if(typeof saved.token==='string'&&saved.token&&Number.isFinite(saved.until)&&saved.until>Date.now()){
+       token=saved.token;until=saved.until
+       return true
+     }
+   }catch{}
+   clear()
+   return false
+ }
  async function request(path,method='GET',body,open=false){
    const epoch=generation,headers={Accept:'application/json'}
    if(!open){
@@ -52,18 +68,19 @@ export function client(expired=()=>{},send=fetch){
    if(epoch!==generation) throw Error('会话已变更')
    const code=res.ok?json?.code:res.status
    if(code===401&&!open){clear();expired()}
-   if(code!==0)throw Object.assign(Error(({401:'请重新登录',403:'无访问权限',409:'记录冲突，请核对'})[code]||'接口不可用或响应格式错误'),{code})
+   if(code!==0)throw Object.assign(Error(({401:path==='/auth/login'?'账号或密码错误，或账号已停用':'登录已过期，请重新登录',403:'无访问权限',409:'记录冲突，请核对'})[code]||'接口不可用或响应格式错误'),{code})
    return json.data
  }
  const elder=x=>'/elders/'+id(x)
  return {
-  clear,request,listen,
+  clear,request,listen,restore,
   demo:()=>request('/demo/records','GET',undefined,true),
   async login(username,password){
     clear()
     const data=await request('/auth/login','POST',{username,password},true)
     if(!data?.accessToken||!(data.expiresIn>0))throw Error('登录响应不完整')
     token=data.accessToken;until=Date.now()+data.expiresIn*1000
+    try{sessionStorage.setItem(sessionKey,JSON.stringify({token,until}))}catch{}
     return {userId:data.userId,role:data.role}
   },
   me:()=>request('/auth/me'),
