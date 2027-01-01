@@ -1,0 +1,14 @@
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.288 s -- in cn.elderpulse.DefaultProfileTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.583 s -- in cn.elderpulse.DemoTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.808 s -- in cn.elderpulse.FoundationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in cn.elderpulse.modules.health.domain.HealthRulesTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in cn.elderpulse.modules.health.domain.RecordContextTest
+[INFO] Tests run: 23, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.832 s -- in cn.elderpulse.MysqlWorkflowTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.816 s -- in cn.elderpulse.RedisWorkflowTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in cn.elderpulse.security.AccessGuardTest
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0
+[INFO] PMD version: 7.7.0
+[INFO] BugInstance size is 0
+[INFO] Error size is 0
+[INFO] BUILD SUCCESS
+[INFO] Finished at: 2026-12-31T14:52:09+08:00

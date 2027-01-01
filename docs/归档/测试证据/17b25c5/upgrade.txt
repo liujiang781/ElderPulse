@@ -1,0 +1,6 @@
+Field	Type	Null	Key	Default	Extra
+voided_at	datetime	YES		NULL
+voided_by	bigint unsigned	YES		NULL
+void_reason	varchar(200)	YES		NULL
+count(*)
+13
