@@ -1,6 +1,8 @@
 2027-01-01　课程成果包解压复验
 业务版本 main 17b25c5
-ZIP SHA-256  7e4b5e052c7f60c6a8efad30eadf007a5486de1509e01d1d01adacc56628b296
+部署实测时的 ZIP SHA-256  7e4b5e052c7f60c6a8efad30eadf007a5486de1509e01d1d01adacc56628b296
+更新 Git 记录后的 ZIP SHA-256  6c780de9cfbad1cef587683e9c37eef072f445f26a4e2efc6fa395b49df83601
+逐文件比较 210 个条目，只有过程材料汇编的三种格式和四张截图发生变化。软件、报告和答辩材料与实测包一致。
 
 在独立 MySQL 8 实例导入随包 schema.sql、seed.sql，执行 database-check.sql 和 statistics.sql。
 以 mysql 配置启动随包 JAR（18671），运行 node frontend/serve.mjs（5173）。本次未启用 Redis。

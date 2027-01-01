@@ -1,23 +1,23 @@
 # Git 协作与 Code Review 记录
 
-仓库 https://github.com/liujiang781/ElderPulse 。统计截至主分支 17b25c5，按作者字段统计可达提交，合并和普通提交分列。
+仓库 https://github.com/liujiang781/ElderPulse 。统计截至 2027 年 1 月 1 日 qiren 分支的 2687d81。该版本包含主分支 17b25c5 的全部提交。表中按 Git 作者字段统计。GitHub 页面按关联账号显示，部分 qiren060616 的提交在本地记作 unknown。
 
 | Git 作者 | 非合并 | 合并 | 合计 | 主要分支或来源 |
 |---|---:|---:|---:|---|
 | liumengyang | 20 | 5 | 25 | feature/system 及主分支文档 |
-| unknown | 17 | 4 | 21 | qiren 的数据库、测试、报告与答辩材料 |
+| unknown | 23 | 5 | 28 | qiren 的数据库、测试、报告与答辩材料 |
 | qiren060616 | 1 | 8 | 9 | 需求说明书及仓库合并 |
 | cwx | 19 | 2 | 21 | feature/frontend-c |
 | 暮雨 | 0 | 9 | 9 | PR 合并 |
-| 合计 | 57 | 28 | 85 | 去重后的 Git 提交对象 |
+| 合计 | 63 | 29 | 92 | 去重后的 Git 提交对象 |
 
-按分支和提交内容归属，刘梦阳 20 次、梁雯惠 18 次、程婉芯 19 次非合并提交。梁雯惠的 18 次包含 unknown 名下的 17 次及 qiren060616 的 7316707。合并单列，提交数不折算为贡献比例。
+按分支和提交内容归属，刘梦阳 20 次、梁雯惠 24 次、程婉芯 19 次非合并提交。梁雯惠的 24 次包含 unknown 名下的 23 次及 qiren060616 的 7316707。合并单列，提交数不折算为贡献比例。
 
-复算命令为 git shortlog -sn --no-merges 17b25c5 和 git shortlog -sn --merges 17b25c5。
+复算命令为 git shortlog -sn --no-merges 2687d81 和 git shortlog -sn --merges 2687d81。
 
 ## 主要合并与评审依据
 
-[PR #12](https://github.com/liujiang781/ElderPulse/pull/12) 合并前端和联系人查询。[PR #13](https://github.com/liujiang781/ElderPulse/pull/13) 合并后端优化。[PR #14](https://github.com/liujiang781/ElderPulse/pull/14) 补充联系人权限测试与部署记录。[PR #15](https://github.com/liujiang781/ElderPulse/pull/15) 整合数据库、复测报告及答辩材料。
+[PR #12](https://github.com/liujiang781/ElderPulse/pull/12) 合并前端和联系人查询。[PR #13](https://github.com/liujiang781/ElderPulse/pull/13) 合并后端优化。[PR #14](https://github.com/liujiang781/ElderPulse/pull/14) 补充联系人权限测试与部署记录。[PR #15](https://github.com/liujiang781/ElderPulse/pull/15) 整合数据库、复测报告及答辩材料。[PR #16](https://github.com/liujiang781/ElderPulse/pull/16) 合入 qiren 成果包。[PR #17](https://github.com/liujiang781/ElderPulse/pull/17) 合入后端写入优化与权限修订。
 
 刘梦阳记录在合并过程中审阅梁雯惠的需求分析、技术选型和程婉芯的前端功能，意见通过线下集中开发时的交流反馈。程婉芯记录 PR #12 正式 GitHub Review 为 0 次，讨论及行内评论均为 0 条。以下为可追溯的审阅和联调问题，按问题列示。
 
@@ -58,17 +58,17 @@
 
 ## GitHub 提交与合并记录
 
-![图 3-1　GitHub 主分支提交历史](Git截图/history.png)
+![图 3-1　GitHub 上的 qiren 分支提交历史](Git截图/history.png)
 
-**图 3-1　GitHub 主分支提交历史**
+**图 3-1　GitHub 上的 qiren 分支提交历史**
 
-截图时主分支为 aafe767。PR #15 在 f99927a 合并，包含技术答辩材料与联合验收记录。
+qiren 分支的 2687d81 包含解压部署复验记录与数据库说明修订。前一提交 6b7afbf 补充测量作废和通知已读用例。
 
 ![图 3-2　GitHub 已合并的 Pull Request 列表](Git截图/pulls.png)
 
 **图 3-2　GitHub 已合并的 Pull Request 列表**
 
-截图时筛选结果共 15 条，截图展示部分条目。合并数量不代表正式 Code Review 次数。
+GitHub 显示 17 条已合并的拉取请求，包括 PR #16 和 PR #17。正式 Code Review 次数与合并次数分开统计。
 
 
 ## 本地分支与提交统计
@@ -77,10 +77,10 @@
 
 **图 3-3　qiren 分支最近 12 次提交及合并关系**
 
-图 3-3、3-4 截至 089e986，较图 3-1 多出 72eaf63、a0a90e8 和 089e986 三次提交。
+截至 2687d81，qiren 比主分支 17b25c5 多 6 次普通提交和 1 次合并。69e17e2 同步主分支，6b7afbf 更新复测材料，2687d81 核验独立部署。
 
 ![图 3-4　Git 按作者统计的提交数量](Git截图/counts.png)
 
 **图 3-4　Git 按作者统计的提交数量**
 
-51 次非合并提交与 25 次合并提交合计 76 次。两张本地图均由浏览器直接展示 Git 命令输出。
+63 次普通提交、29 次合并，共 92 次。图 3-3 和图 3-4 展示在本地仓库执行 Git 命令的结果。
